@@ -15,6 +15,14 @@ export default defineConfig({
       buffer: "buffer/",
     },
   },
+  server: {
+    proxy: {
+      "/api": {
+        target: "http://localhost:4000",
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     // The Bounded SDK is one lazily loaded chunk of about 900 kB; that size is expected.
     chunkSizeWarningLimit: 1500,
