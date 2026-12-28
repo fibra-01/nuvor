@@ -1,5 +1,5 @@
 {
-  "name": "openapps-starter",
+  "name": "nuvor",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -7,12 +7,17 @@
     "node": ">=22.14.0"
   },
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && NODE_ENV=production vite build",
-    "typecheck": "tsc -b",
-    "preview": "vite preview --host 0.0.0.0",
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:web": "vite --host 0.0.0.0",
     "dev:server": "tsx watch server/src/index.ts",
-    "dev:all": "concurrently \"npm run dev\" \"npm run dev:server\""
+    "dev:all": "npm run dev",
+    "build": "npm run build:server && npm run build:client",
+    "build:client": "tsc -b && NODE_ENV=production vite build",
+    "build:server": "tsc -p tsconfig.server.json",
+    "start": "NODE_ENV=production node dist-server/index.js",
+    "typecheck": "tsc -b && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "node --import tsx --test tests/server.test.ts tests/api-client.test.ts tests/features.test.ts",
+    "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
     "@bounded-sh/client": "0.0.126",

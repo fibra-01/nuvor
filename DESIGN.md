@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: OpenApps Starter
-description: A calm, warm-neutral base for a new OpenApps app. Each app re-hues the primary color and sets its own voice before its first release; the structure, scale and rules stay.
+name: NUVOR
+description: NUVOR's calm, warm-neutral design system for an evidence-based cybersecurity platform.
 colors:
   primary: "oklch(0.24 0.01 85)"
   on-primary: "oklch(0.985 0.004 85)"
@@ -177,16 +177,17 @@ components:
     backgroundColor: "{colors.chart-5}"
 ---
 
-# OpenApps Starter design system
+# NUVOR design system
 
 This file is the app's design system: the tokens above are the normative values and the sections below say how to use them.
 The same values live in `src/index.css` as CSS variables, which every component reads through Tailwind classes such as `bg-primary`, `text-muted-foreground` and `rounded-lg`.
 Change a value in both places in the same commit, and rewrite the prose when the character of the app changes.
-The starter look is deliberately quiet so that it can become any app; "Making it yours" at the end says what to decide before the first release.
+The NUVOR base look is deliberately quiet so that evidence and warnings stay legible; "NUVOR identity" at the end records the decisions already made and what remains to align.
 
 ## Overview
 
 Calm, warm and precise: a well-made tool that respects the person using it.
+NUVOR's feeling is **precise, calm, trustworthy**: it reports warning signs honestly, avoids pretending to have reputation data it does not have, and keeps explanations short and actionable.
 The interface is mostly warm off-white paper and near-black ink, with one voice color for the actions that matter.
 Hierarchy comes from type size, weight and space rather than from boxes, colors and shadows.
 Screens open straight into the thing the app does; the interface explains itself through clear labels and good empty states, not through a marketing page in front of it.
@@ -207,7 +208,7 @@ The palette is a warm neutral ramp plus one voice color and three status colors.
 - **Muted and accent (#f2f0ec, #efece7):** Quiet fills for secondary buttons, hovered rows, selected tabs and skeletons.
 - **Primary (ink #211f1a by default):** The voice color.
   It fills the one primary action per screen, marks the current selection and draws focus rings.
-  Each app replaces it; see "Making it yours".
+  NUVOR keeps the warm ink primary; see "NUVOR identity".
 - **Error (#d02c2a), success (#007e46):** Status text and icons; both pass 4.5:1 on the background.
   Use error only for failures and destructive actions.
 - **Warning (#df911a):** A fill and icon color only.
@@ -235,7 +236,7 @@ One family, three weights: 400 for reading, 500 for headings and labels, 600 for
 
 Headings balance their lines and paragraphs avoid orphans automatically (`text-wrap` in the base styles).
 Use sentence case everywhere, including buttons and titles.
-A second, display typeface is allowed when the app's personality calls for one; see "Making it yours".
+A second, display typeface is allowed when the app's personality calls for one; see "NUVOR identity".
 
 ## Layout
 
@@ -322,19 +323,15 @@ Compose them; restyle through tokens or a `className` on the instance rather tha
 - Don't rely on color alone to carry meaning; pair it with an icon or a word.
 - Don't load fonts or assets from Google Fonts or any other CDN.
 
-## Making it yours
+## NUVOR identity
 
-Before the first release, give the app its own identity in this order, and write the decisions back into this file.
+The NUVOR foundation keeps the structure, scale and rules above and records these decisions:
 
-1. **Name the feeling in three words** that come from the app's purpose and people, for example "brisk, trustworthy, sunny" for a neighborhood swap board or "focused, quiet, exact" for a study timer.
-   Put them in the Overview.
-2. **Pick one voice hue** and set `--primary`, `--primary-foreground` and `--ring` in both the light and dark blocks of `src/index.css`.
-   In light, keep the primary's OKLCH lightness between 0.45 and 0.6 with white text on it; in dark, raise it to 0.7 to 0.8 with dark text.
-   Check 4.5:1 contrast for text on it.
-3. **Tint the neutrals** toward that hue only if it helps: keep the same hue angle on `--background`, `--muted`, `--accent` and `--border` with chroma at 0.012 or less.
-4. **Set the shape** with `--radius`: 0.375rem reads crisp and tool-like, 0.75rem friendly (the default), 1rem or more soft and playful.
-5. **Optionally add one display face** for headings, bundled from npm: `npm i @fontsource-variable/<name>`, import it in `src/main.tsx`, and set `--font-heading` in the `@theme inline` block.
-   Good pairings with the system body font: Fraunces (warm, editorial), Instrument Serif (elegant), Bricolage Grotesque (playful), Space Grotesk (technical), Geist or Inter (neutral).
-6. **Update the favicon** in `public/favicon.svg`, the `<title>` and the theme colors in `index.html`.
+1. **Feeling:** precise, calm, trustworthy.
+2. **Voice hue:** the warm ink `--primary`, `--primary-foreground` and `--ring` remain the action and focus color in both themes. Emerald/green status accents are status communication only, not a replacement primary.
+3. **Neutrals:** the warm neutral ramp stays as defined in `src/index.css` and the YAML tokens above.
+4. **Shape:** `--radius: 0.75rem` — friendly but precise.
+5. **Type:** system sans stack only; no external font loading because hosted apps may enforce strict content security policies.
+6. **Branding:** NUVOR title, description and shield favicon live in `index.html` and `public/favicon.svg`. Keep `bounded-app-id` and the OpenApps runtime markers intact.
 
-Keep everything else in this file unless the app has a reason to differ, and say what the reason is when it does.
+Follow-up UI work should replace remaining raw Tailwind palette colors in existing screens with the role tokens above (for example `text-success`, `text-destructive`, `text-warning`) so dark mode and future re-theming stay consistent.

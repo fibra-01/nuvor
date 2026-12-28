@@ -1,91 +1,127 @@
-# OpenApps app
+# NUVOR
 
-A React app on OpenApps, started from the OpenApps starter.
-The app's agent and its creator shape it together; releases reach the live app through governance.
+NUVOR is an evidence-based cybersecurity platform. Its current working capability is **LinkGuard**, a URL warning-sign scanner built with React, Vite, TypeScript and an Express API.
 
-## What is here
+LinkGuard performs local heuristic checks on a URL and returns clear indicators plus an honest assessment that reputation has not been verified. It does not fetch the submitted URL. The codebase also includes an opt-in AI explanation endpoint (disabled by default) and preserves the existing OpenApps authentication/data integration.
 
-- `src/pages/home.tsx` is the starter page.
-  Replace it with the app, and add pages as routes in `src/App.tsx`.
-- `src/components/ui/` holds ready shadcn/ui components (Button, Card, Field, Input, Dialog, Sheet, DropdownMenu, Tabs, Empty, Skeleton, Toaster and more).
-  More: `npx shadcn@latest add <name>`.
-- `src/components/app-shell.tsx`, `user-button.tsx` and `error-boundary.tsx` are the app frame, the sign-in button with its account menu, and the crash screen.
-- `src/lib/bounded.ts` is the OpenApps client, already set up.
-  It loads the SDK only when something first uses it.
-- `src/hooks/use-user.ts` and `src/hooks/use-live.ts` give components the signed-in user and live data.
-- `src/index.css` holds the design tokens, and `DESIGN.md` describes the design system they come from.
-- `policy.json` declares the app's data, rules and boundaries.
-  `openapps.json` configures deploys.
-- `OPENAPPS.md` is the app's manual for its agent and its creator: what the app is for, how work is split between the app and its agent, and the working agreement.
-  The agent reads it from the latest published release at the start of every run, so keep it current.
+## Requirements
 
-## Using OpenApps from components
+- Node.js **22.14 or newer**
+- npm
 
-```tsx
-import { toast } from "sonner"
-import { useUser } from "@/hooks/use-user"
-import { useLive } from "@/hooks/use-live"
-import { boot, refusalMessage } from "@/lib/bounded"
-
-const { user, loading } = useUser()
-const { data: notes } = useLive<Note[]>(user ? `notes/${user.id}/items` : null, { sort: { createdAt: -1 } })
-
-async function save(text: string) {
-  const { set, serverTimestamp } = await boot()
-  try {
-    await set(`notes/${user!.id}/items/${crypto.randomUUID()}`, { text, createdAt: serverTimestamp() })
-  } catch (error) {
-    toast.error(refusalMessage(error))
-  }
-}
-```
-
-`REPLACE_WITH_MAIN_APP_ID` in the `bounded-app-id` meta tag in `index.html` is bound to the app's main app id when the app is created; a release build sets `VITE_APP_ID` to the main id as well and refuses a bundle that still carries the placeholder.
-A preview build uses its own id: `VITE_APP_ID=<previewAppId> npm run build`.
-
-## Starter map
-
-Read this instead of opening the starter's source to learn it; open a file only to change it.
-Stack: React 19, react-router (import from `react-router`), Vite, Tailwind 4, shadcn/ui on `radix-ui`, lucide-react icons, sonner toasts, TypeScript; `@/` is `src/`.
-Scripts: `npm run typecheck` (tsc -b), `npm run build` (typecheck, then `dist/`), `npm run dev`.
-`openapps.json` points at `policy.json`; leave it.
-
-Files you change:
-
-- `policy.json`: keep the top-level `oapp`, `boundaries`, `auth`, `constants` and `build` blocks.
-  Set `AGENT_ADDRESS` to the agent's address and `AGENT_ADDRESS_BOUND` to true.
-  Replace the example collection `userData/$ownerId/items/$itemId`.
-  Field names `id`, `pathId`, `absolutePath`, `relativePath` and every `_*` name are reserved: the path key is the document's id, and every document a read returns already carries `id`.
-- `src/pages/home.tsx`: the placeholder page; replace it with the app.
-- `src/App.tsx`: `<ErrorBoundary><TooltipProvider><Routes>` with `/` (Home) and `*` (NotFound), plus `<Toaster />`; add pages as `<Route>`s; Toaster and TooltipProvider are already mounted.
-- `src/index.css`: the tokens, in `:root` and `@media (prefers-color-scheme: dark) { :root { ... } }` (no `.dark` class): `--radius`, `--background`/`--foreground`, `--card`, `--popover`, `--primary`, `--secondary`, `--muted`, `--accent` (each with `-foreground`), `--destructive`, `--success`, `--warning`, `--border`, `--input`, `--ring`, `--chart-1..5`, all oklch.
-  `@theme inline` sets `--font-sans`, `--font-heading` (the sans face), `--font-mono`, maps every token to `--color-*`, and derives the radius scale from `--radius`.
-  Change values; keep the names.
-- `src/main.tsx`: StrictMode, BrowserRouter, App, and an OAuth-return block that runs before render; add font imports above `import "./index.css"` and keep the rest.
-- `index.html`: the robots `noindex` meta, the `bounded-app-id` meta (`REPLACE_WITH_MAIN_APP_ID`, never edit), two `theme-color` metas (light and dark), the `/favicon.svg` icon and the `<title>`.
-- `DESIGN.md`: YAML tokens that mirror `index.css`, then prose; its closing "Making it yours" section is the six steps to give the app its own look; record the decisions there.
-
-Use as they are (no need to open):
-
-- `src/lib/bounded.ts`: `boot()` resolves the SDK (`set`, `setMany`, `increment`, `serverTimestamp`, `subscribe`, `logout`, ...); `signIn()` (Google or a Solana wallet, no email code; rejects `Error("cancelled")`), `signInAsGuest()` (needs `auth.anonymous`), `signOut()`, `onUser(cb)`, `lastSignInFailure()`, `refusalMessage(error)`; types `Sdk` and `User`.
-  Never edit it and never install `@bounded-sh/client`.
-- `src/hooks/use-user.ts`: `useUser()` returns `{ user: { id, address, email, isAnonymous } | null, loading, signInError }`.
-- `src/hooks/use-live.ts`: `useLive<T>(path | null, { filter?, sort?, limit? })` returns `{ data, loading, error }`; a collection path gives `T[]` (each with `id`), a document path `T | null`, and a null path waits.
-- `src/components/app-shell.tsx`: `<AppShell title actions? width?>` with width `narrow`, `default` (the default) or `wide`; a sticky header whose title links home.
-  `user-button.tsx`: `<UserButton />`, no props.
-  `error-boundary.tsx`; `src/lib/utils.ts` exports `cn(...)`.
-- `src/components/ui/<file>`: button (`variant` default, outline, secondary, ghost, destructive, link; `size` default, xs, sm, lg, icon, icon-xs, icon-sm, icon-lg; `asChild`), badge (`variant` default, secondary, destructive, outline, ghost, link), card (`size` default or sm; CardHeader, CardTitle, CardDescription, CardAction, CardContent, CardFooter), dialog (DialogTrigger, DialogContent with `showCloseButton`, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose), alert-dialog, sheet (SheetContent `side`), field (Field `orientation` vertical, horizontal or responsive; FieldLabel, FieldDescription, FieldError with `errors`, FieldGroup, FieldSet, FieldLegend), input, textarea, label, select, checkbox, radio-group, switch, slider, toggle, toggle-group, tabs (TabsList `variant` default or line), item, empty (EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent), skeleton, spinner, progress, separator, scroll-area, avatar, tooltip, popover, dropdown-menu, alert (`variant` default or destructive) and sonner (`Toaster`; call `toast()` from `sonner`).
-
-## Run locally
-
-Use Node.js 22.14 or newer.
+## Quick start
 
 ```sh
 npm ci
-npm run dev        # http://localhost:5173
-npm run typecheck
-npm run build      # typecheck, then the deployable site in dist/
+cp .env.example .env
+# Edit .env for your local setup. Never commit .env or real API keys.
+npm run dev:all
 ```
 
-Fonts, images and icons are bundled with the app; do not load them from a CDN.
-Remove the `robots` `noindex` tag in `index.html` when the app should appear in search results.
+- Frontend: `http://localhost:5173`
+- API: `http://localhost:4000`
+- Vite proxies `/api` to the API during development.
+
+You can also run the services separately:
+
+```sh
+npm run dev          # frontend only
+npm run dev:server   # API only, with watch mode
+```
+
+## Configuration
+
+Copy `.env.example` to `.env` and adjust values as needed. Only `VITE_*` variables are exposed to the browser; server secrets stay in the backend process.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | empty (same-origin `/api`) | Optional API origin/base URL for the frontend, e.g. `https://api.example.com`. |
+| `PORT` | `4000` | Express API port. |
+| `FRONTEND_ORIGIN` | `http://localhost:5173` | Comma-separated list of allowed browser origins for CORS. Required explicitly when `NODE_ENV=production`. |
+| `TRUST_PROXY` | `false` | Set to the number of trusted reverse-proxy hops (for example `1`) so rate limiting sees client IPs correctly. |
+| `AI_EXPLANATION_ENABLED` | `false` | Opt-in switch for paid AI explanations. Requires `NEBIUS_API_KEY`. |
+| `NEBIUS_API_KEY` | empty | Server-side key for the AI explanation provider. Never place it in a `VITE_*` variable. |
+| `NEBIUS_MODEL` | `deepseek-ai/DeepSeek-R1-0528` | Model name used when AI explanations are enabled. |
+| `NEBIUS_TIMEOUT_MS` | `30000` | Upstream AI request timeout in milliseconds. |
+| `AI_MAX_OUTPUT_TOKENS` | `400` | Maximum output tokens per AI explanation. |
+| `RATE_LIMIT_WINDOW_MS` | `900000` | Shared window for per-IP rate limits (15 minutes). |
+| `HEALTH_RATE_LIMIT_MAX` | `300` | Requests per window for `/api/health`. |
+| `SCAN_RATE_LIMIT_MAX` | `60` | Requests per window for `/api/scan`. |
+| `EXPLAIN_RATE_LIMIT_MAX` | `10` | Requests per window for `/api/explain`. |
+
+Environment validation runs at API startup using Zod. Invalid or unsafe configuration stops the server with field-level errors; secret values are never printed.
+
+### Paid AI safety
+
+AI explanations are **disabled by default**. To enable them, set `AI_EXPLANATION_ENABLED=true` and provide `NEBIUS_API_KEY` in the server environment. The endpoint also enforces its own rate-limit bucket, a bounded input schema, an upstream timeout, and `max_tokens` output cap. Do not enable it without reviewing these controls and your provider budget.
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start Vite dev server. |
+| `npm run dev:server` | Start Express API with `tsx watch`. |
+| `npm run dev:all` | Start frontend and API together. |
+| `npm run typecheck` | Typecheck frontend, server and tests. |
+| `npm test` | Run automated backend and API-client tests with Node's test runner. |
+| `npm run build:client` | Typecheck and build the frontend into `dist/`. |
+| `npm run build:server` | Compile the Express API into `dist-server/`. |
+| `npm run build` | Build server and client. |
+| `npm start` | Run the compiled API from `dist-server/index.js`. |
+| `npm run preview` | Preview the built frontend. |
+
+## API endpoints
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `GET` | `/api/health` | Health metadata. Own rate-limit bucket. |
+| `POST` | `/api/scan` | Accepts `{ "url": "https://example.com" }`; returns local heuristic indicators. |
+| `POST` | `/api/explain` | Accepts scan evidence; returns 503 unless AI explanations are explicitly enabled. |
+
+All API errors return JSON. Unknown `/api/*` routes return JSON `404`, malformed JSON returns JSON `400`, oversized bodies return JSON `413`, and rate limits return JSON `429`.
+
+## Project structure
+
+```text
+index.html                 OpenApps-bound HTML metadata and NUVOR title
+public/favicon.svg         NUVOR shield favicon
+src/
+  pages/home.tsx           LinkGuard scanner screen
+  lib/api-client.ts        Reusable frontend API client and error mapping
+  lib/bounded.ts           OpenApps/Bounded SDK wrapper (preserve)
+  lib/url-analyzer.ts      Unused analyzer copy (kept pending P1 consolidation)
+  components/              App shell, auth button, shadcn/ui primitives
+  hooks/                   OpenApps auth and live-data hooks
+server/src/
+  index.ts                 Server bootstrap, graceful shutdown
+  app.ts                   Express app factory and routes/middleware
+  config.ts                Zod environment validation
+  scan.ts                  URL validation and heuristics
+  explain.ts               Opt-in AI explanation provider adapter
+tests/                     Automated backend and API-client tests
+policy.json                OpenApps data rules and boundaries
+openapps.json              OpenApps deployment/build config
+```
+
+## Testing and verification
+
+```sh
+npm run typecheck
+npm test
+npm run build
+```
+
+Tests cover environment validation, URL validation and scan output, JSON API errors, body limits, CORS, body/rate-limit behavior, separate health/scan/explain limits, AI opt-in/cost caps and frontend API-client error handling.
+
+## OpenApps compatibility and deployment notes
+
+- Preserve `openapps.json`, `policy.json` required blocks (including `oapp`, `boundaries`, `auth`, `constants`, `build`), and the `bounded-app-id` meta tag in `index.html`.
+- `openapps.json` expects the frontend build output in `dist/`; `npm run build` still produces it, and additionally compiles the API to `dist-server/` (gitignored).
+- For a same-origin deployment, route `/api` to the Express service and serve `dist/` for static routes (SPA fallback to `index.html`).
+- For a separate API host, set `VITE_API_BASE_URL` at frontend build time and set `FRONTEND_ORIGIN` to the frontend origin(s) on the API host.
+- Set `TRUST_PROXY` to the correct hop count when behind a reverse proxy so rate limiting is accurate.
+- Do not expose `NEBIUS_API_KEY` or any non-`VITE_` variable to the browser. Do not deploy to a hosting provider without approval.
+
+## Design
+
+See `DESIGN.md` for the design tokens and NUVOR identity decisions, and `OPENAPPS.md` for the OpenApps working agreement. Fonts, images and icons are bundled with the app; do not load assets from a CDN.
