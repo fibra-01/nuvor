@@ -97,7 +97,7 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
         callback(null, false);
       },
       methods: ["GET", "POST"],
-      allowedHeaders: ["Content-Type", "Authorization"],
+      allowedHeaders: ["Content-Type", "Authorization", "X-Moderation-Key"],
     }),
   );
 
@@ -150,7 +150,12 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
     config.rateLimit.explainMax,
   );
 
-  const resolveDomain = options.resolveDomain ?? ((input: string) => lookupDomain(input));
+  const resolveDomain =
+    options.resolveDomain ??
+    ((input: string) =>
+      lookupDomain(input, undefined, {
+        abuseIpDbApiKey: config.abuseIpDbApiKey,
+      }));
   const reportService =
     options.reportService ??
     createReportService(new ReportStore(config.dataDir), {
@@ -178,7 +183,10 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
           provider: "Nebius Token Factory",
           model: aiReady ? config.ai.model : null,
         },
-        threatIntelligence: { connected: false, provider: null },
+        threatIntelligence: {
+          connected: Boolean(config.abuseIpDbApiKey),
+          provider: config.abuseIpDbApiKey ? "AbuseIPDB" : null,
+        },
       },
       rateLimits: {
         windowMs: config.rateLimit.windowMs,
@@ -325,7 +333,7 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
     });
   });
 
-  app.post("/api/moderation/reports/:id", async (req, res) => {
+  app.post("/api/moderation/reports/:id", reportLimiter, async (req, res) => {
     const parsed = moderationSchema.safeParse(req.body);
 
     if (!parsed.success) {

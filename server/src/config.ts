@@ -92,6 +92,7 @@ const envSchema = z
 
     AI_EXPLANATION_ENABLED: booleanEnv(false),
     NEBIUS_API_KEY: apiKeyEnv,
+    ABUSEIPDB_API_KEY: apiKeyEnv,
     NEBIUS_MODEL: z.string().trim().min(1).default(DEFAULT_NEBIUS_MODEL),
     NEBIUS_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(30000),
     AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(32).max(2000).default(400),
@@ -133,6 +134,7 @@ export type AppConfig = {
   trustProxy: false | number;
   dataDir: string;
   moderationKey?: string;
+  abuseIpDbApiKey?: string;
   ai: {
     enabled: boolean;
     apiKey?: string;
@@ -182,6 +184,7 @@ export function parseConfig(
     trustProxy: data.TRUST_PROXY,
     dataDir: path.resolve(process.cwd(), data.DATA_DIR),
     moderationKey: data.MODERATION_KEY,
+    abuseIpDbApiKey: data.ABUSEIPDB_API_KEY,
     ai: {
       enabled: data.AI_EXPLANATION_ENABLED,
       apiKey: data.NEBIUS_API_KEY,

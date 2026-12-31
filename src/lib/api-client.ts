@@ -164,8 +164,17 @@ export type DomainLookupResult = {
     note: string
   }
   reputation: {
-    status: "unavailable"
+    status: "unavailable" | "checked"
     reason: string
+    provider?: "AbuseIPDB"
+    records?: Array<{
+      address: string
+      abuseConfidenceScore: number
+      totalReports: number
+      lastReportedAt: string | null
+      countryCode: string | null
+      usageType: string | null
+    }>
   }
   providers: DomainProviderStatus[]
   lookupMs: number

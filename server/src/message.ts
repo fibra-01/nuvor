@@ -401,7 +401,7 @@ const MESSAGE_RULES: MessageRule[] = [
 ];
 
 const URL_PATTERN =
-  /\b(?:https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|(?:bit\.ly|tinyurl\.com|t\.co|is\.gd|cutt\.ly|shorturl\.at)\/[^\s<>"']+)/gi;
+  /(?:https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,}|xn--[a-z0-9-]{2,})(?::\d{1,5})?(?:[/?#][^\s<>"']*)?)/gi;
 
 function clipEvidence(value: string): string | undefined {
   const cleaned = value.replace(/\s+/g, " ").trim();

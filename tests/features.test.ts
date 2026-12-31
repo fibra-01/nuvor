@@ -11,6 +11,8 @@ import type { Express } from "express"
 import { createApp, type CreateAppOptions } from "../server/src/app.js"
 import type { AppConfig } from "../server/src/config.js"
 import type { DnsResolverLike } from "../server/src/domain.js"
+import { lookupIpReputation } from "../server/src/reputation.js"
+import { ReportStore } from "../server/src/reports.js"
 
 async function withServer(
   app: Express,
@@ -95,6 +97,165 @@ function fakeResolver(
 
 const scamMessage =
   "URGENT: Your bank account will be suspended within 24 hours. Verify your account at http://paypal-secure-login.com/verify and share the verification code. Do not tell anyone. Reply with YES."
+
+
+test("community report storage rejects malformed and unsafe persisted records", () => {
+  const dataDir = makeTempDir("nuvor-report-store-");
+  const now = new Date().toISOString();
+  const valid = {
+    id: "rpt_0123456789abcdef",
+    tokenHash: "a".repeat(64),
+    url: "https://example.com/login",
+    hostname: "example.com",
+    category: "phishing",
+    description: "A suspicious sign-in page.",
+    status: "pending",
+    confirmations: 1,
+    riskLevel: "low",
+    riskScore: 10,
+    createdAt: now,
+    updatedAt: now,
+  };
+  fs.writeFileSync(
+    path.join(dataDir, "community-reports.json"),
+    JSON.stringify({
+      version: 1,
+      reports: [
+        valid,
+        { ...valid, id: "rpt_1111111111111111", tokenHash: "not-a-hash" },
+        { ...valid, id: "rpt_2222222222222222", url: "http://127.0.0.1/admin", hostname: "127.0.0.1" },
+        { ...valid, id: "rpt_3333333333333333", confirmations: -1 },
+        { ...valid, id: "rpt_4444444444444444", riskScore: 101 },
+        { ...valid, id: "rpt_5555555555555555", url: "https://other.example/login" },
+      ],
+    }),
+    "utf8",
+  );
+
+  const store = new ReportStore(dataDir);
+  assert.equal(store.all().length, 1);
+  assert.equal(store.all()[0]?.id, valid.id);
+});
+
+test("community report storage preserves unknown schema versions", () => {
+  const dataDir = makeTempDir("nuvor-report-version-");
+  const filePath = path.join(dataDir, "community-reports.json");
+  const futureStore = JSON.stringify({ version: 2, reports: [] });
+  fs.writeFileSync(filePath, futureStore, "utf8");
+
+  assert.throws(
+    () => new ReportStore(dataDir),
+    /Unsupported community reports store format/,
+  );
+  assert.equal(fs.readFileSync(filePath, "utf8"), futureStore);
+});
+
+test("AbuseIPDB lookup checks only public IPs and never exposes report comments", async () => {
+  let calls = 0
+  const outcome = await lookupIpReputation(
+    ["192.168.1.4", "127.0.0.1", "203.0.113.8", "8.8.8.8", "8.8.8.8"],
+    "server-only-test-key",
+    async (input, init) => {
+      calls += 1
+      const url = new URL(String(input))
+      assert.equal(url.origin, "https://api.abuseipdb.com")
+      assert.equal(url.pathname, "/api/v2/check")
+      assert.equal(url.searchParams.get("ipAddress"), "8.8.8.8")
+      assert.equal(new Headers(init?.headers).get("key"), "server-only-test-key")
+      return new Response(JSON.stringify({
+        data: {
+          ipAddress: "8.8.8.8",
+          isPublic: true,
+          abuseConfidenceScore: 12,
+          totalReports: 4,
+          lastReportedAt: "2026-12-30T12:00:00Z",
+          countryCode: "US",
+          usageType: "Data Center/Web Hosting/Transit",
+          reports: [{ comment: "private report text must not be returned" }],
+        },
+      }), { status: 200, headers: { "Content-Type": "application/json" } })
+    },
+  )
+  assert.equal(calls, 1)
+  assert.equal(outcome.status, "checked")
+  if (outcome.status !== "checked") return
+  assert.deepEqual(outcome.records, [{
+    address: "8.8.8.8",
+    abuseConfidenceScore: 12,
+    totalReports: 4,
+    lastReportedAt: "2026-12-30T12:00:00Z",
+    countryCode: "US",
+    usageType: "Data Center/Web Hosting/Transit",
+  }])
+  assert.ok(!JSON.stringify(outcome).includes("private report text"))
+})
+
+test("AbuseIPDB lookup excludes reserved IPv4 and IPv6 ranges", async () => {
+  let calls = 0;
+  const outcome = await lookupIpReputation(
+    [
+      "192.0.2.10",
+      "198.51.100.20",
+      "203.0.113.7",
+      "100.64.0.1",
+      "224.0.0.1",
+      "2001:db8::1",
+      "2001:100::1",
+      "2001:1::1",
+      "2002::1",
+      "3fff::1",
+      "2606:4700:4700::1111",
+    ],
+    "server-only-test-key",
+    async (input) => {
+      calls += 1;
+      const url = new URL(String(input));
+      assert.equal(url.searchParams.get("ipAddress"), "2606:4700:4700::1111");
+      return new Response(JSON.stringify({
+        data: {
+          ipAddress: "2606:4700:4700::1111",
+          isPublic: true,
+          abuseConfidenceScore: 0,
+          totalReports: 0,
+        },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    },
+  );
+  assert.equal(calls, 1);
+  assert.equal(outcome.status, "checked");
+  if (outcome.status === "checked") {
+    assert.deepEqual(outcome.records.map((record) => record.address), [
+      "2606:4700:4700::1111",
+    ]);
+  }
+});
+
+test("AbuseIPDB rejects malformed reputation metrics", async () => {
+  const outcome = await lookupIpReputation(
+    ["8.8.8.8"],
+    "server-only-test-key",
+    async () => new Response(JSON.stringify({
+      data: {
+        ipAddress: "8.8.8.8",
+        isPublic: true,
+        abuseConfidenceScore: 101,
+        totalReports: 2,
+      },
+    }), { status: 200, headers: { "Content-Type": "application/json" } }),
+  );
+  assert.equal(outcome.status, "unavailable");
+  assert.deepEqual(outcome.records, []);
+});
+
+test("AbuseIPDB lookup stays disabled without a key", async () => {
+  let called = false
+  const outcome = await lookupIpReputation(["8.8.8.8"], undefined, async () => {
+    called = true
+    return new Response("{}", { status: 200 })
+  })
+  assert.equal(outcome.status, "unavailable")
+  assert.equal(called, false)
+})
 
 test("health endpoint reports feature availability without leaking secrets", async () => {
   const disabled = makeConfig({
@@ -190,6 +351,51 @@ test("message analysis detects scam patterns and labels itself heuristic", async
           (indicator.evidence === undefined || indicator.evidence.length <= 64),
       ),
     )
+  })
+})
+
+test("message analysis extracts bare domains without treating email addresses as links", async () => {
+  await withServer(createApp(makeConfig()), async (baseUrl) => {
+    const response = await postJson(baseUrl, "/api/message-scan", {
+      text: "Please review example.com/login?next=account. If needed, email support@example.org.",
+    })
+    assert.equal(response.status, 200)
+    const body = (await response.json()) as {
+      result: { extractedUrls: Array<{ hostname: string; url: string }> }
+    }
+    assert.deepEqual(
+      body.result.extractedUrls.map((entry) => entry.hostname),
+      ["example.com"],
+    )
+    assert.ok(body.result.extractedUrls[0]?.url.startsWith("https://example.com/"))
+  })
+})
+
+test("community moderation endpoint is rate limited", async () => {
+  const config = makeConfig({
+    rateLimit: {
+      windowMs: 60_000,
+      healthMax: 100,
+      scanMax: 100,
+      messageScanMax: 100,
+      domainMax: 100,
+      reportMax: 1,
+      explainMax: 100,
+    },
+  })
+  await withServer(createApp(config), async (baseUrl) => {
+    const first = await postJson(baseUrl, "/api/moderation/reports/report_test", {
+      status: "verified",
+    })
+    assert.equal(first.status, 503)
+
+    const second = await postJson(baseUrl, "/api/moderation/reports/report_test", {
+      status: "verified",
+    })
+    assert.equal(second.status, 429)
+    assert.deepEqual(await second.json(), {
+      error: "Too many requests. Please try again later.",
+    })
   })
 })
 
@@ -548,6 +754,24 @@ test("community reports: submit, dedupe, privacy, persistence and moderation", a
       category: "phishing",
     })
     assert.equal(privateIp.status, 400)
+
+    // Documentation-only address ranges and malformed hostnames are not public targets.
+    for (const url of [
+      "https://192.0.2.10/example",
+      "https://198.51.100.20/example",
+      "https://203.0.113.7/example",
+      "https://[2001:db8::1]/example",
+      "https://[2001:100::1]/example",
+      "https://bad..hostname.test/",
+      "https://-invalid-label.example/",
+    ]) {
+      const rejected = await postJson(baseUrl, "/api/reports", {
+        url,
+        category: "other",
+      })
+      assert.equal(rejected.status, 400, url)
+    }
+
     const shortDescription = await postJson(baseUrl, "/api/reports", {
       url: "https://another.example.test/",
       category: "other",

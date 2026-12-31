@@ -7,9 +7,9 @@ The agent reads this file as it stands in the latest published release, at the s
 
 ## Purpose
 
-NUVOR is an evidence-based cybersecurity platform. Its first working capability is LinkGuard: a URL warning-sign scanner that explains what it found and clearly states that heuristic checks are not a verified reputation verdict.
+NUVOR is an evidence-based cybersecurity awareness platform with a React/TypeScript frontend and a typed Express API. Its current experience includes LinkGuard URL heuristics, MessageGuard scam-pattern analysis, DNS/domain inspection, optional AbuseIPDB public-IP reputation, community reporting, browser-local scan history, a transparent threat-coverage dashboard and optional Nebius AI explanations.
 
-The project keeps the OpenApps-managed frontend foundation (`@bounded-sh/client`, `bounded-app-id`, `policy.json` and `openapps.json`) intact while adding a separate typed Express API for scanner and future threat-intelligence endpoints. Scan history, domain intelligence, threat monitoring and AI explanation UI are planned next; the AI explain endpoint is disabled by default until explicitly enabled with cost controls and, for production use, access control.
+The project keeps the OpenApps-managed frontend foundation (`@bounded-sh/client`, `bounded-app-id`, `policy.json` and `openapps.json`) intact. The application does not open submitted links. Heuristic findings are not verified reputation verdicts; AbuseIPDB is optional and checks public IP addresses only; the threat dashboard is not a continuous global feed. AI explanations are disabled by default and require a server-side key and explicit configuration. Production deployment still requires environment setup, review and approval.
 
 ## Working agreement
 
