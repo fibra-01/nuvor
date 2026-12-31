@@ -12,7 +12,7 @@ Thanks for helping improve NUVOR. Contributions should make the product more acc
 ## Local setup
 
 ```sh
-npm ci
+npm install --no-audit --no-fund
 cp .env.example .env
 npm run dev
 ```
