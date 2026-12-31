@@ -296,15 +296,15 @@ export function ThreatMonitorPage() {
       icon: Users,
     },
     {
-      id: "threat-feeds",
-      name: "External threat feeds",
-      tag: "Live intelligence",
+      id: "ip-reputation",
+      name: "AbuseIPDB IP reputation",
+      tag: "Domain Intel · Optional enrichment",
       description:
-        "No IOC, blocklist, brand-monitoring or vendor feed is integrated. NUVOR cannot alert you when new threats appear.",
+        "When configured, checks up to two resolved public IP addresses on demand. This is not URL/domain reputation and does not provide continuous monitoring.",
       detail: threatIntelConnected
-        ? `Provider: ${features?.threatIntelligence?.provider ?? "unknown"}`
-        : "Provider: none · no continuous monitoring or automatic alerting",
-      statusLabel: threatIntelConnected ? "Connected" : "Not connected",
+        ? `Provider: ${features?.threatIntelligence?.provider ?? "AbuseIPDB"} · public IP checks only`
+        : "Not configured · no external IP reputation requests are made",
+      statusLabel: threatIntelConnected ? "Configured" : "Not connected",
       tone: threatIntelConnected ? "online" : "not_connected",
       icon: Radar,
     },
@@ -341,9 +341,16 @@ export function ThreatMonitorPage() {
         : "Disabled by server configuration",
     },
     {
-      capability: "External threat-intelligence / blocklist feeds",
+      capability: "AbuseIPDB public-IP reputation checks",
+      state: threatIntelConnected ? "conditional" : "unavailable",
+      note: threatIntelConnected
+        ? "Optional provider · up to two public IPs per domain lookup · not URL reputation"
+        : "Requires a server-side API key · not enabled",
+    },
+    {
+      capability: "Continuous threat feeds & automatic alerts",
       state: "unavailable",
-      note: "No provider connected — no automatic alerting",
+      note: "No continuous IOC/blocklist feed or background alerting",
     },
     {
       capability: "WHOIS / RDAP registration & domain age",
