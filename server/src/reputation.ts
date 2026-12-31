@@ -71,12 +71,28 @@ function isPublicAddress(address: string): boolean {
   if (version === 6) {
     const normalized = address.toLowerCase();
     if (normalized.startsWith("::ffff:")) return false;
-    const first = Number.parseInt(normalized.split(":")[0] || "0", 16);
-    if (!Number.isFinite(first) || (first & 0xe000) !== 0x2000) return false;
-    // Exclude documentation, protocol-assignment, and transition ranges.
+    const halves = normalized.split("::");
+    if (halves.length > 2) return false;
+    const left = halves[0] ? halves[0].split(":") : [];
+    const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+    const missing = 8 - left.length - right.length;
+    if (missing < 0 || (halves.length === 1 && missing !== 0)) return false;
+    const parts = [
+      ...left,
+      ...Array.from({ length: missing }, () => "0"),
+      ...right,
+    ].map((part) => Number.parseInt(part, 16));
+    const first = parts[0];
+    const second = parts[1];
     if (
-      normalized.startsWith("2001:db8:") ||
-      /^2001:(?:0{0,3}[01])(?::|$)/.test(normalized) ||
+      parts.length !== 8 ||
+      first === undefined ||
+      second === undefined ||
+      (first & 0xe000) !== 0x2000
+    ) return false;
+    // Exclude 2001::/23 protocol assignments, documentation, and transition ranges.
+    if (
+      (first === 0x2001 && second <= 0x01ff) ||
       normalized.startsWith("2002:") ||
       normalized.startsWith("3fff:")
     ) return false;
