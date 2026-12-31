@@ -97,7 +97,7 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
         callback(null, false);
       },
       methods: ["GET", "POST"],
-      allowedHeaders: ["Content-Type", "Authorization"],
+      allowedHeaders: ["Content-Type", "Authorization", "X-Moderation-Key"],
     }),
   );
 
