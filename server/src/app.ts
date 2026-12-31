@@ -150,9 +150,12 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
     config.rateLimit.explainMax,
   );
 
-  const resolveDomain = options.resolveDomain ?? ((input: string) =>
-    lookupDomain(input, undefined, { abuseIpDbApiKey: config.abuseIpDbApiKey }),
-  );
+  const resolveDomain =
+    options.resolveDomain ??
+    ((input: string) =>
+      lookupDomain(input, undefined, {
+        abuseIpDbApiKey: config.abuseIpDbApiKey,
+      }));
   const reportService =
     options.reportService ??
     createReportService(new ReportStore(config.dataDir), {
