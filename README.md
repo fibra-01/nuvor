@@ -44,7 +44,7 @@ Copy `.env.example` to `.env` and adjust values as needed. Only `VITE_*` variabl
 | `AI_EXPLANATION_ENABLED` | `false` | Opt-in switch for paid AI explanations. Requires `NEBIUS_API_KEY`. |
 | `NEBIUS_API_KEY` | empty | Server-side key for the AI explanation provider. Never place it in a `VITE_*` variable. |
 | `ABUSEIPDB_API_KEY` | empty | Optional server-side key for public-IP reputation checks. NUVOR sends up to two resolved public IP addresses to AbuseIPDB, never the full submitted URL. The free individual plan has daily limits; check the provider's current terms. |
-| `NEBIUS_MODEL` | `deepseek-ai/DeepSeek-R1-0528` | Model name used when AI explanations are enabled. |
+| `NEBIUS_MODEL` | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | Model name used when AI explanations are enabled. |
 | `NEBIUS_TIMEOUT_MS` | `30000` | Upstream AI request timeout in milliseconds. |
 | `AI_MAX_OUTPUT_TOKENS` | `400` | Maximum output tokens per AI explanation. |
 | `RATE_LIMIT_WINDOW_MS` | `900000` | Shared window for per-IP rate limits (15 minutes). |
@@ -172,7 +172,7 @@ See `DESIGN.md` for the design tokens and NUVOR identity decisions, and `OPENAPP
 Use Node.js 22.14 or newer.
 
 ```sh
-npm ci
+npm install --no-audit --no-fund
 npm run build
 NODE_ENV=production npm start
 ```
@@ -189,4 +189,4 @@ npm test
 npm run build
 ```
 
-GitHub Actions runs the same validation on pushes and pull requests. See [SECURITY.md](SECURITY.md) for vulnerability reporting and [CONTRIBUTING.md](CONTRIBUTING.md) for development standards.
+GitHub Actions runs dependency installation, typechecking, automated tests and production builds on pushes and pull requests. Dependabot checks npm and GitHub Actions dependencies weekly. See [SECURITY.md](SECURITY.md) for vulnerability reporting and [CONTRIBUTING.md](CONTRIBUTING.md) for development standards.
