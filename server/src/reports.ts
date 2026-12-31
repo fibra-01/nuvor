@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { isIP } from "node:net";
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -158,39 +159,47 @@ export function sanitizeDescription(value: string): string {
     .trim();
 }
 
+function ipv4ToNumber(host: string): number {
+  return host.split(".").reduce((value, part) => ((value << 8) | Number(part)) >>> 0, 0);
+}
+
+function isInIpv4Range(address: number, network: string, prefix: number): boolean {
+  const base = ipv4ToNumber(network);
+  const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+  return (address & mask) === (base & mask);
+}
+
 function isPublicIpv4(host: string): boolean {
-  const octets = host.split(".").map((part) => Number(part));
-  if (octets.length !== 4 || octets.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
-    return false;
-  }
-  const [a, b] = octets;
-  if (a === 0 || a === 10 || a === 127) return false;
-  if (a === 100 && b >= 64 && b <= 127) return false;
-  if (a === 169 && b === 254) return false;
-  if (a === 172 && b >= 16 && b <= 31) return false;
-  if (a === 192 && b === 168) return false;
-  if (a === 192 && b === 0) return false;
-  if (a === 198 && (b === 18 || b === 19)) return false;
-  if (a === 198 && b === 51) return false;
-  if (a === 203 && b === 0) return false;
-  if (a >= 224) return false;
-  return true;
+  if (isIP(host) !== 4) return false;
+  const address = ipv4ToNumber(host);
+  const nonPublicRanges: Array<[string, number]> = [
+    ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10],
+    ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12],
+    ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.88.99.0", 24],
+    ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24],
+    ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4],
+  ];
+  return !nonPublicRanges.some(([network, prefix]) =>
+    isInIpv4Range(address, network, prefix),
+  );
 }
 
 function isPublicIpv6(host: string): boolean {
   const normalized = host.toLowerCase();
-  if (normalized === "::" || normalized === "::1") return false;
-  if (normalized.startsWith("::ffff:")) return false;
-  if (/^f[cd]/.test(normalized)) return false;
-  if (/^fe[89ab]/.test(normalized)) return false;
-  if (normalized.startsWith("ff")) return false;
-  if (normalized.startsWith("2001:db8")) return false;
-  return /^[0-9a-f:]+$/.test(normalized);
+  if (isIP(normalized) !== 6 || normalized.startsWith("::ffff:")) return false;
+
+  // Accept only global-unicast space (2000::/3), excluding documentation
+  // and protocol-assignment ranges that should never appear as public reports.
+  const firstHextet = Number.parseInt(normalized.split(":")[0] ?? "", 16);
+  if (firstHextet < 0x2000 || firstHextet > 0x3fff) return false;
+  if (normalized.startsWith("2001:db8:")) return false;
+  if (/^2001:(?:0{0,3}[01])(?::|$)/.test(normalized)) return false;
+  return true;
 }
 
 /**
  * Community reports may only reference public internet hosts. Loopback,
- * private-network, link-local and single-label hostnames are rejected.
+ * private-network, link-local, documentation and single-label hosts are rejected.
  */
 export function isPublicReportableHost(hostname: string): boolean {
   const host = hostname.trim().toLowerCase().replace(/\.$/, "");
@@ -207,17 +216,20 @@ export function isPublicReportableHost(hostname: string): boolean {
     return false;
   }
 
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
-    return isPublicIpv4(host);
-  }
+  if (/^\d+(?:\.\d+){3}$/.test(host)) return isPublicIpv4(host);
 
   if (host.startsWith("[") && host.endsWith("]")) {
     return isPublicIpv6(host.slice(1, -1));
   }
 
-  // Public DNS names contain at least one dot and valid label characters.
-  if (!host.includes(".")) return false;
-  return /^[a-z0-9.-]+$/.test(host);
+  // Require a syntactically valid multi-label DNS hostname.
+  const labels = host.split(".");
+  if (labels.length < 2) return false;
+  return labels.every(
+    (label) =>
+      label.length <= 63 &&
+      /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label),
+  );
 }
 
 export function toPublicReport(report: StoredReport): PublicReport {
