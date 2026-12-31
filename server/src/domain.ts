@@ -1,4 +1,5 @@
 import { Resolver } from "node:dns/promises";
+import { lookupIpReputation } from "./reputation.js";
 
 import {
   getDomainBreakdown,
@@ -72,8 +73,17 @@ export type DomainLookupResult = {
     note: string;
   };
   reputation: {
-    status: "unavailable";
+    status: "unavailable" | "checked";
     reason: string;
+    provider?: "AbuseIPDB";
+    records?: Array<{
+      address: string;
+      abuseConfidenceScore: number;
+      totalReports: number;
+      lastReportedAt: string | null;
+      countryCode: string | null;
+      usageType: string | null;
+    }>;
   };
   providers: DomainProviderStatus[];
   lookupMs: number;
@@ -187,6 +197,7 @@ const NOT_APPLICABLE: DnsSection = {
 export async function lookupDomain(
   input: string,
   resolver: DnsResolverLike = createSystemResolver(),
+  options: { abuseIpDbApiKey?: string; fetcher?: typeof fetch } = {},
 ): Promise<DomainLookupOutcome> {
   const startedAt = Date.now();
   const trimmed = input.trim();
@@ -295,6 +306,11 @@ export async function lookupDomain(
   }
 
   const addressCount = ipAddresses.length;
+  const reputation = await lookupIpReputation(
+    ipAddresses.map((entry) => entry.address),
+    options.abuseIpDbApiKey,
+    options.fetcher,
+  );
   const providers: DomainProviderStatus[] = [
     {
       id: "system_dns",
@@ -312,9 +328,13 @@ export async function lookupDomain(
     },
     {
       id: "threat_reputation",
-      name: "Threat reputation feed",
-      status: "not_connected",
-      detail: "No external blocklist or reputation provider is configured.",
+      name: "AbuseIPDB IP reputation",
+      status: reputation.status === "checked"
+        ? "connected"
+        : options.abuseIpDbApiKey
+          ? "unavailable"
+          : "not_connected",
+      detail: reputation.detail,
     },
     {
       id: "registration_data",
@@ -364,8 +384,11 @@ export async function lookupDomain(
             : "No IP addresses were returned by DNS.",
       },
       reputation: {
-        status: "unavailable",
-        reason: NOT_CONNECTED_REPUTATION,
+        status: reputation.status,
+        reason: reputation.detail,
+        ...(reputation.status === "checked"
+          ? { provider: "AbuseIPDB" as const, records: reputation.records }
+          : {}),
       },
       providers,
       lookupMs: Date.now() - startedAt,
