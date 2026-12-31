@@ -187,6 +187,7 @@ test("AbuseIPDB lookup excludes reserved IPv4 and IPv6 ranges", async () => {
       "100.64.0.1",
       "224.0.0.1",
       "2001:db8::1",
+      "2001:100::1",
       "2001:1::1",
       "2002::1",
       "3fff::1",
@@ -747,6 +748,7 @@ test("community reports: submit, dedupe, privacy, persistence and moderation", a
       "https://198.51.100.20/example",
       "https://203.0.113.7/example",
       "https://[2001:db8::1]/example",
+      "https://[2001:100::1]/example",
       "https://bad..hostname.test/",
       "https://-invalid-label.example/",
     ]) {
