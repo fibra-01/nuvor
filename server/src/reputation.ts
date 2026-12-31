@@ -25,29 +25,62 @@ type AbuseIpDbResponse = {
   };
 };
 
+function ipv4Number(address: string): number {
+  return address.split(".").reduce(
+    (value, octet) => ((value << 8) | Number(octet)) >>> 0,
+    0,
+  );
+}
+
+function inIpv4Range(address: number, network: string, prefix: number): boolean {
+  const base = ipv4Number(network);
+  const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+  return (address & mask) === (base & mask);
+}
+
+/**
+ * Only globally routable addresses are eligible for third-party reputation
+ * lookups. This deliberately rejects special-purpose and documentation
+ * networks rather than risking disclosure of non-public infrastructure.
+ */
 function isPublicAddress(address: string): boolean {
   const version = isIP(address);
   if (version === 4) {
-    const octets = address.split(".").map(Number);
-    const [a, b] = octets;
-    if (a === undefined || b === undefined) return false;
-    if (
-      a === 0 || a === 10 || a === 127 || a >= 224 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 0) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19 || b === 51)) ||
-      (a === 203 && b === 0)
-    ) return false;
-    return true;
+    const nonPublicRanges: Array<[string, number]> = [
+      ["0.0.0.0", 8],
+      ["10.0.0.0", 8],
+      ["100.64.0.0", 10],
+      ["127.0.0.0", 8],
+      ["169.254.0.0", 16],
+      ["172.16.0.0", 12],
+      ["192.0.0.0", 24],
+      ["192.0.2.0", 24],
+      ["192.88.99.0", 24],
+      ["192.168.0.0", 16],
+      ["198.18.0.0", 15],
+      ["198.51.100.0", 24],
+      ["203.0.113.0", 24],
+      ["224.0.0.0", 4],
+      ["240.0.0.0", 4],
+    ];
+    const numeric = ipv4Number(address);
+    return !nonPublicRanges.some(([network, prefix]) =>
+      inIpv4Range(numeric, network, prefix),
+    );
   }
   if (version === 6) {
-    const first = Number.parseInt(address.split(":")[0] || "0", 16);
-    // Only global-unicast 2000::/3 is eligible; exclude documentation space.
-    return Number.isFinite(first) && (first & 0xe000) === 0x2000 &&
-      !address.toLowerCase().startsWith("2001:db8:");
+    const normalized = address.toLowerCase();
+    if (normalized.startsWith("::ffff:")) return false;
+    const first = Number.parseInt(normalized.split(":")[0] || "0", 16);
+    if (!Number.isFinite(first) || (first & 0xe000) !== 0x2000) return false;
+    // Exclude documentation, protocol-assignment, and transition ranges.
+    if (
+      normalized.startsWith("2001:db8:") ||
+      /^2001:(?:0{0,3}[01])(?::|$)/.test(normalized) ||
+      normalized.startsWith("2002:") ||
+      normalized.startsWith("3fff:")
+    ) return false;
+    return true;
   }
   return false;
 }
