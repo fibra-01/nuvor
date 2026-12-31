@@ -600,6 +600,23 @@ test("community reports: submit, dedupe, privacy, persistence and moderation", a
       category: "phishing",
     })
     assert.equal(privateIp.status, 400)
+
+    // Documentation-only address ranges and malformed hostnames are not public targets.
+    for (const url of [
+      "https://192.0.2.10/example",
+      "https://198.51.100.20/example",
+      "https://203.0.113.7/example",
+      "https://[2001:db8::1]/example",
+      "https://bad..hostname.test/",
+      "https://-invalid-label.example/",
+    ]) {
+      const rejected = await postJson(baseUrl, "/api/reports", {
+        url,
+        category: "other",
+      })
+      assert.equal(rejected.status, 400, url)
+    }
+
     const shortDescription = await postJson(baseUrl, "/api/reports", {
       url: "https://another.example.test/",
       category: "other",
