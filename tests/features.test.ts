@@ -137,6 +137,19 @@ test("community report storage rejects malformed and unsafe persisted records", 
   assert.equal(store.all()[0]?.id, valid.id);
 });
 
+test("community report storage preserves unknown schema versions", () => {
+  const dataDir = makeTempDir("nuvor-report-version-");
+  const filePath = path.join(dataDir, "community-reports.json");
+  const futureStore = JSON.stringify({ version: 2, reports: [] });
+  fs.writeFileSync(filePath, futureStore, "utf8");
+
+  assert.throws(
+    () => new ReportStore(dataDir),
+    /Unsupported community reports store format/,
+  );
+  assert.equal(fs.readFileSync(filePath, "utf8"), futureStore);
+});
+
 test("AbuseIPDB lookup checks only public IPs and never exposes report comments", async () => {
   let calls = 0
   const outcome = await lookupIpReputation(
