@@ -97,9 +97,6 @@ export type DomainLookupOutcome =
 const MAX_RECORDS = 12;
 const DNS_TIMEOUT_MS = 4000;
 
-const NOT_CONNECTED_REPUTATION =
-  "No external threat-intelligence or reputation provider is connected. NUVOR will not estimate reputation.";
-
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
