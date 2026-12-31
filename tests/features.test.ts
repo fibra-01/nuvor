@@ -262,6 +262,34 @@ test("message analysis extracts bare domains without treating email addresses as
   })
 })
 
+test("community moderation endpoint is rate limited", async () => {
+  const config = makeConfig({
+    rateLimit: {
+      windowMs: 60_000,
+      healthMax: 100,
+      scanMax: 100,
+      messageScanMax: 100,
+      domainMax: 100,
+      reportMax: 1,
+      explainMax: 100,
+    },
+  })
+  await withServer(createApp(config), async (baseUrl) => {
+    const first = await postJson(baseUrl, "/api/moderation/reports/report_test", {
+      status: "verified",
+    })
+    assert.equal(first.status, 503)
+
+    const second = await postJson(baseUrl, "/api/moderation/reports/report_test", {
+      status: "verified",
+    })
+    assert.equal(second.status, 429)
+    assert.deepEqual(await second.json(), {
+      error: "Too many requests. Please try again later.",
+    })
+  })
+})
+
 test("message analysis returns low risk for an ordinary message", async () => {
   await withServer(createApp(makeConfig()), async (baseUrl) => {
     const response = await postJson(baseUrl, "/api/message-scan", {
