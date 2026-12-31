@@ -333,7 +333,7 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
     });
   });
 
-  app.post("/api/moderation/reports/:id", async (req, res) => {
+  app.post("/api/moderation/reports/:id", reportLimiter, async (req, res) => {
     const parsed = moderationSchema.safeParse(req.body);
 
     if (!parsed.success) {
