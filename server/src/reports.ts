@@ -236,6 +236,7 @@ function isPublicIpv6(host: string): boolean {
   ) return false;
   if (
     (firstHextet === 0x2001 && secondHextet <= 0x01ff) ||
+    normalized.startsWith("2001:db8:") ||
     normalized.startsWith("2002:") ||
     normalized.startsWith("3fff:")
   ) return false;
