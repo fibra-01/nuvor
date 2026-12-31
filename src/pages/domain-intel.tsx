@@ -236,7 +236,7 @@ function DomainSummary({ result }: { result: DomainLookupResult }) {
           : "None returned",
     },
     { label: "TLS certificate", value: "Not inspected" },
-    { label: "Reputation", value: "Unavailable" },
+    { label: "Reputation", value: result.reputation.status === "checked" ? "AbuseIPDB checked" : "Unavailable" },
   ]
 
   return (
@@ -256,7 +256,7 @@ function DomainSummary({ result }: { result: DomainLookupResult }) {
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] text-muted-foreground">
                 <CircleSlash2 className="size-3" aria-hidden="true" />
-                Reputation unavailable
+                {result.reputation.status === "checked" ? "AbuseIPDB checked" : "Reputation unavailable"}
               </span>
             </div>
 
@@ -492,7 +492,7 @@ export function DomainIntelPage() {
       <PageHeader
         eyebrow="Domain Intel · DNS & structure"
         title="Look up a domain"
-        description="Query the server's system DNS resolver for A, AAAA, CNAME, MX, NS and TXT records and break down the URL structure. WHOIS, IP geolocation, TLS inspection and reputation feeds are not connected — those gaps are shown, not guessed."
+        description="Inspect URL structure and DNS records. If the server owner configures AbuseIPDB, NUVOR can also check up to two resolved public IP addresses. Those IP addresses are sent to AbuseIPDB; the full URL is not submitted."
       />
 
       <Panel className="relative overflow-hidden">
@@ -621,14 +621,30 @@ export function DomainIntelPage() {
                 <PanelHeader
                   icon={ShieldAlert}
                   title="Reputation"
-                  meta="Not connected"
-                  description="NUVOR will not estimate whether this domain is malicious."
+                  meta={result.reputation.status === "checked" ? "AbuseIPDB checked" : "Not connected"}
+                  description="IP reputation is a signal about resolved public IPs, not a verdict about the domain or website."
                 />
-                <div className="p-5">
+                <div className="space-y-3 p-5">
                   <div className="flex items-start gap-2.5 rounded-lg border border-dashed border-border bg-muted/20 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
                     <Lock className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
                     <p>{result.reputation.reason}</p>
                   </div>
+                  {result.reputation.records?.map((record) => (
+                    <div key={record.address} className="inset-surface space-y-2 p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-xs">{record.address}</span>
+                        <span className="rounded-full border border-border bg-background/60 px-2 py-1 text-[10px] font-semibold">
+                          {record.abuseConfidenceScore}% abuse confidence
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+                        <p>{formatNumber(record.totalReports)} reports</p>
+                        <p>{record.countryCode ?? "Country unknown"}</p>
+                        <p className="col-span-2">{record.usageType ?? "Usage type unavailable"}</p>
+                        <p className="col-span-2">Last reported: {record.lastReportedAt ? formatDateTime(record.lastReportedAt) : "No recent report date"}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </Panel>
             </div>
@@ -665,8 +681,9 @@ export function DomainIntelPage() {
               with the host. DNS is the only network activity.
             </InfoTile>
             <InfoTile icon={ShieldAlert} title="Clear about gaps">
-              WHOIS/RDAP registration, domain age, IP geolocation, ASN, ownership and reputation
-              feeds are not connected and are marked unavailable.
+              TLS certificate inspection, WHOIS/RDAP registration, domain age, geolocation,
+              ASN and ownership remain unavailable. Reputation checks require a server-side
+              AbuseIPDB key and cover public IP addresses only.
             </InfoTile>
           </div>
 
