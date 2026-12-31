@@ -245,6 +245,23 @@ test("message analysis detects scam patterns and labels itself heuristic", async
   })
 })
 
+test("message analysis extracts bare domains without treating email addresses as links", async () => {
+  await withServer(createApp(makeConfig()), async (baseUrl) => {
+    const response = await postJson(baseUrl, "/api/message-scan", {
+      text: "Please review example.com/login?next=account. If needed, email support@example.org.",
+    })
+    assert.equal(response.status, 200)
+    const body = (await response.json()) as {
+      result: { extractedUrls: Array<{ hostname: string; url: string }> }
+    }
+    assert.deepEqual(
+      body.result.extractedUrls.map((entry) => entry.hostname),
+      ["example.com"],
+    )
+    assert.ok(body.result.extractedUrls[0]?.url.startsWith("https://example.com/"))
+  })
+})
+
 test("message analysis returns low risk for an ordinary message", async () => {
   await withServer(createApp(makeConfig()), async (baseUrl) => {
     const response = await postJson(baseUrl, "/api/message-scan", {
