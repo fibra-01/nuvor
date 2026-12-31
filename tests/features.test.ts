@@ -11,6 +11,7 @@ import type { Express } from "express"
 import { createApp, type CreateAppOptions } from "../server/src/app.js"
 import type { AppConfig } from "../server/src/config.js"
 import type { DnsResolverLike } from "../server/src/domain.js"
+import { lookupIpReputation } from "../server/src/reputation.js"
 
 async function withServer(
   app: Express,
@@ -95,6 +96,57 @@ function fakeResolver(
 
 const scamMessage =
   "URGENT: Your bank account will be suspended within 24 hours. Verify your account at http://paypal-secure-login.com/verify and share the verification code. Do not tell anyone. Reply with YES."
+
+
+test("AbuseIPDB lookup checks only public IPs and never exposes report comments", async () => {
+  let calls = 0
+  const outcome = await lookupIpReputation(
+    ["192.168.1.4", "127.0.0.1", "203.0.113.8", "8.8.8.8", "8.8.8.8"],
+    "server-only-test-key",
+    async (input, init) => {
+      calls += 1
+      const url = new URL(String(input))
+      assert.equal(url.origin, "https://api.abuseipdb.com")
+      assert.equal(url.pathname, "/api/v2/check")
+      assert.equal(url.searchParams.get("ipAddress"), "8.8.8.8")
+      assert.equal(new Headers(init?.headers).get("key"), "server-only-test-key")
+      return new Response(JSON.stringify({
+        data: {
+          ipAddress: "8.8.8.8",
+          isPublic: true,
+          abuseConfidenceScore: 12,
+          totalReports: 4,
+          lastReportedAt: "2026-12-30T12:00:00Z",
+          countryCode: "US",
+          usageType: "Data Center/Web Hosting/Transit",
+          reports: [{ comment: "private report text must not be returned" }],
+        },
+      }), { status: 200, headers: { "Content-Type": "application/json" } })
+    },
+  )
+  assert.equal(calls, 1)
+  assert.equal(outcome.status, "checked")
+  if (outcome.status !== "checked") return
+  assert.deepEqual(outcome.records, [{
+    address: "8.8.8.8",
+    abuseConfidenceScore: 12,
+    totalReports: 4,
+    lastReportedAt: "2026-12-30T12:00:00Z",
+    countryCode: "US",
+    usageType: "Data Center/Web Hosting/Transit",
+  }])
+  assert.ok(!JSON.stringify(outcome).includes("private report text"))
+})
+
+test("AbuseIPDB lookup stays disabled without a key", async () => {
+  let called = false
+  const outcome = await lookupIpReputation(["8.8.8.8"], undefined, async () => {
+    called = true
+    return new Response("{}", { status: 200 })
+  })
+  assert.equal(outcome.status, "unavailable")
+  assert.equal(called, false)
+})
 
 test("health endpoint reports feature availability without leaking secrets", async () => {
   const disabled = makeConfig({
