@@ -214,10 +214,31 @@ function isPublicIpv6(host: string): boolean {
 
   // Accept only global-unicast space (2000::/3), excluding documentation
   // and protocol-assignment ranges that should never appear as public reports.
-  const firstHextet = Number.parseInt(normalized.split(":")[0] ?? "", 16);
-  if (firstHextet < 0x2000 || firstHextet > 0x3fff) return false;
-  if (normalized.startsWith("2001:db8:")) return false;
-  if (/^2001:(?:0{0,3}[01])(?::|$)/.test(normalized)) return false;
+  const halves = normalized.split("::");
+  if (halves.length > 2) return false;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - left.length - right.length;
+  if (missing < 0 || (halves.length === 1 && missing !== 0)) return false;
+  const parts = [
+    ...left,
+    ...Array.from({ length: missing }, () => "0"),
+    ...right,
+  ].map((part) => Number.parseInt(part, 16));
+  const firstHextet = parts[0];
+  const secondHextet = parts[1];
+  if (
+    parts.length !== 8 ||
+    firstHextet === undefined ||
+    secondHextet === undefined ||
+    firstHextet < 0x2000 ||
+    firstHextet > 0x3fff
+  ) return false;
+  if (
+    (firstHextet === 0x2001 && secondHextet <= 0x01ff) ||
+    normalized.startsWith("2002:") ||
+    normalized.startsWith("3fff:")
+  ) return false;
   return true;
 }
 
