@@ -12,6 +12,7 @@ import { createApp, type CreateAppOptions } from "../server/src/app.js"
 import type { AppConfig } from "../server/src/config.js"
 import type { DnsResolverLike } from "../server/src/domain.js"
 import { lookupIpReputation } from "../server/src/reputation.js"
+import { ReportStore } from "../server/src/reports.js"
 
 async function withServer(
   app: Express,
@@ -97,6 +98,44 @@ function fakeResolver(
 const scamMessage =
   "URGENT: Your bank account will be suspended within 24 hours. Verify your account at http://paypal-secure-login.com/verify and share the verification code. Do not tell anyone. Reply with YES."
 
+
+test("community report storage rejects malformed and unsafe persisted records", () => {
+  const dataDir = makeTempDir("nuvor-report-store-");
+  const now = new Date().toISOString();
+  const valid = {
+    id: "rpt_0123456789abcdef",
+    tokenHash: "a".repeat(64),
+    url: "https://example.com/login",
+    hostname: "example.com",
+    category: "phishing",
+    description: "A suspicious sign-in page.",
+    status: "pending",
+    confirmations: 1,
+    riskLevel: "low",
+    riskScore: 10,
+    createdAt: now,
+    updatedAt: now,
+  };
+  fs.writeFileSync(
+    path.join(dataDir, "community-reports.json"),
+    JSON.stringify({
+      version: 1,
+      reports: [
+        valid,
+        { ...valid, id: "rpt_1111111111111111", tokenHash: "not-a-hash" },
+        { ...valid, id: "rpt_2222222222222222", url: "http://127.0.0.1/admin", hostname: "127.0.0.1" },
+        { ...valid, id: "rpt_3333333333333333", confirmations: -1 },
+        { ...valid, id: "rpt_4444444444444444", riskScore: 101 },
+        { ...valid, id: "rpt_5555555555555555", url: "https://other.example/login" },
+      ],
+    }),
+    "utf8",
+  );
+
+  const store = new ReportStore(dataDir);
+  assert.equal(store.all().length, 1);
+  assert.equal(store.all()[0]?.id, valid.id);
+});
 
 test("AbuseIPDB lookup checks only public IPs and never exposes report comments", async () => {
   let calls = 0
