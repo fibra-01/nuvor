@@ -298,7 +298,7 @@ test("API errors return JSON, enforce body limits and protect CORS", async () =>
       headers: {
         Origin: "http://localhost:5173",
         "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "content-type",
+        "Access-Control-Request-Headers": "content-type, x-moderation-key",
       },
     })
     assert.equal(preflight.status, 204)
@@ -310,6 +310,11 @@ test("API errors return JSON, enforce body limits and protect CORS", async () =>
       (preflight.headers.get("access-control-allow-methods") ?? "").includes(
         "POST",
       ),
+    )
+    assert.ok(
+      (preflight.headers.get("access-control-allow-headers") ?? "")
+        .toLowerCase()
+        .includes("x-moderation-key"),
     )
   })
 })
