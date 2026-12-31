@@ -134,7 +134,7 @@ See `DESIGN.md` for the design tokens and NUVOR identity decisions, and `OPENAPP
 
 - **Security Dashboard:** summarizes local scan activity, risk categories and community report status.
 - **LinkGuard:** analyzes URL structure and warning indicators without opening submitted links.
-- **MessageGuard:** detects common scam patterns such as urgency, secrecy, impersonation, payment and credential requests.
+- **MessageGuard:** detects common scam patterns such as urgency, secrecy, impersonation, payment and credential requests; extracts full URLs, `www` links and bare domains while avoiding email-address false matches. Extracted links are analyzed locally and never opened.
 - **Domain Intelligence:** parses URL/domain structure and queries A, AAAA, CNAME, MX, NS and TXT DNS records through the server resolver.
 - **Threat Monitor:** displays high-risk entries from local history, community review status and actual detection-source availability. It is not a fabricated live global feed.
 - **Community:** accepts suspicious URL reports, publishes limited moderated metadata and provides private owner access through browser-held ownership tokens.
