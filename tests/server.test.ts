@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import fs from "node:fs"
 import { once } from "node:events"
 import type { AddressInfo } from "node:net"
 import os from "node:os"
@@ -312,6 +313,35 @@ test("API errors return JSON, enforce body limits and protect CORS", async () =>
     )
   })
 })
+
+test("production static hosting serves assets and client routes without swallowing API routes", async () => {
+  const staticDir = fs.mkdtempSync(path.join(os.tmpdir(), "nuvor-static-"));
+  fs.mkdirSync(path.join(staticDir, "assets"), { recursive: true });
+  fs.writeFileSync(path.join(staticDir, "index.html"), "<!doctype html><title>NUVOR smoke test</title>");
+  fs.writeFileSync(path.join(staticDir, "assets", "app.js"), "window.nuvorReady = true;");
+
+  await withServer(createApp(makeConfig(), { staticDir }), async (baseUrl) => {
+    const home = await fetch(baseUrl);
+    assert.equal(home.status, 200);
+    assert.match(await home.text(), /NUVOR smoke test/);
+
+    const clientRoute = await fetch(`${baseUrl}/community`);
+    assert.equal(clientRoute.status, 200);
+    assert.match(await clientRoute.text(), /NUVOR smoke test/);
+
+    const asset = await fetch(`${baseUrl}/assets/app.js`);
+    assert.equal(asset.status, 200);
+    assert.equal(await asset.text(), "window.nuvorReady = true;");
+
+    const unknownApi = await fetch(`${baseUrl}/api/missing`);
+    assert.equal(unknownApi.status, 404);
+    assert.deepEqual(await unknownApi.json(), { error: "API route not found." });
+
+    const nonGetClientRoute = await fetch(`${baseUrl}/community`, { method: "POST" });
+    assert.equal(nonGetClientRoute.status, 404);
+    assert.deepEqual(await nonGetClientRoute.json(), { error: "Not found." });
+  });
+});
 
 test("scan and health rate limits are separate and return JSON 429s", async () => {
   const app = createApp(
