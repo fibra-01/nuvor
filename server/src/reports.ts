@@ -329,10 +329,9 @@ export class ReportStore {
       return;
     }
 
+    let parsed: unknown;
     try {
-      const parsed = JSON.parse(raw) as Partial<StoreFile> | null;
-      const list = Array.isArray(parsed?.reports) ? parsed.reports : [];
-      this.reports = list.filter(isStoredReport);
+      parsed = JSON.parse(raw);
     } catch {
       console.error(
         "Community reports store is corrupted; quarantining the file and starting empty.",
@@ -343,7 +342,24 @@ export class ReportStore {
         // Ignore quarantine failures; the in-memory store stays empty.
       }
       this.reports = [];
+      return;
     }
+
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed) ||
+      (parsed as Record<string, unknown>).version !== 1 ||
+      !Array.isArray((parsed as Record<string, unknown>).reports)
+    ) {
+      // Never replace a valid JSON file from an unknown future schema with
+      // an empty version-1 store. Fail startup and preserve the original file.
+      throw new Error(
+        "Unsupported community reports store format; refusing to overwrite existing data.",
+      );
+    }
+
+    this.reports = (parsed as StoreFile).reports.filter(isStoredReport);
   }
 
   private persist(): boolean {
