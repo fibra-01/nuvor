@@ -93,6 +93,7 @@ function isPublicAddress(address: string): boolean {
     // Exclude 2001::/23 protocol assignments, documentation, and transition ranges.
     if (
       (first === 0x2001 && second <= 0x01ff) ||
+      normalized.startsWith("2001:db8:") ||
       normalized.startsWith("2002:") ||
       normalized.startsWith("3fff:")
     ) return false;
