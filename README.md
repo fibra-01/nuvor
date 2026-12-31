@@ -173,6 +173,8 @@ See `DESIGN.md` for the design tokens and NUVOR identity decisions, and `OPENAPP
 
 Use Node.js 22.14 or newer.
 
+**Current deployment constraints:** community reports use a local JSON file under `DATA_DIR`, so production needs a persistent writable volume and a single API writer. The default rate limiter uses in-memory per-process counters; it is not shared across multiple server instances and resets when the process restarts. Before horizontal scaling, move report persistence to a transactional shared database and configure a shared rate-limit store.
+
 ```sh
 npm install --no-audit --no-fund
 npm run build
