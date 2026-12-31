@@ -216,6 +216,23 @@ test("AbuseIPDB lookup excludes reserved IPv4 and IPv6 ranges", async () => {
   }
 });
 
+test("AbuseIPDB rejects malformed reputation metrics", async () => {
+  const outcome = await lookupIpReputation(
+    ["8.8.8.8"],
+    "server-only-test-key",
+    async () => new Response(JSON.stringify({
+      data: {
+        ipAddress: "8.8.8.8",
+        isPublic: true,
+        abuseConfidenceScore: 101,
+        totalReports: 2,
+      },
+    }), { status: 200, headers: { "Content-Type": "application/json" } }),
+  );
+  assert.equal(outcome.status, "unavailable");
+  assert.deepEqual(outcome.records, []);
+});
+
 test("AbuseIPDB lookup stays disabled without a key", async () => {
   let called = false
   const outcome = await lookupIpReputation(["8.8.8.8"], undefined, async () => {
