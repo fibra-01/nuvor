@@ -123,23 +123,47 @@ const REPORT_ID_PATTERN = /^rpt_[a-f0-9]{16}$/;
 function isStoredReport(value: unknown): value is StoredReport {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.id === "string" &&
-    REPORT_ID_PATTERN.test(candidate.id) &&
-    typeof candidate.tokenHash === "string" &&
-    typeof candidate.url === "string" &&
-    typeof candidate.hostname === "string" &&
-    typeof candidate.category === "string" &&
-    (REPORT_CATEGORIES as readonly string[]).includes(candidate.category) &&
-    typeof candidate.description === "string" &&
-    typeof candidate.status === "string" &&
-    (REPORT_STATUSES as readonly string[]).includes(candidate.status) &&
-    typeof candidate.confirmations === "number" &&
-    typeof candidate.riskLevel === "string" &&
-    typeof candidate.riskScore === "number" &&
-    typeof candidate.createdAt === "string" &&
-    typeof candidate.updatedAt === "string"
-  );
+  if (
+    typeof candidate.id !== "string" ||
+    !REPORT_ID_PATTERN.test(candidate.id) ||
+    typeof candidate.tokenHash !== "string" ||
+    !/^[a-f0-9]{64}$/.test(candidate.tokenHash) ||
+    typeof candidate.url !== "string" ||
+    typeof candidate.hostname !== "string" ||
+    typeof candidate.category !== "string" ||
+    !(REPORT_CATEGORIES as readonly string[]).includes(candidate.category) ||
+    typeof candidate.description !== "string" ||
+    candidate.description.length > MAX_REPORT_DESCRIPTION ||
+    typeof candidate.status !== "string" ||
+    !(REPORT_STATUSES as readonly string[]).includes(candidate.status) ||
+    !Number.isSafeInteger(candidate.confirmations) ||
+    (candidate.confirmations as number) < 1 ||
+    typeof candidate.riskLevel !== "string" ||
+    !(["low", "suspicious", "high"] as const).includes(candidate.riskLevel as RiskLevel) ||
+    !Number.isSafeInteger(candidate.riskScore) ||
+    (candidate.riskScore as number) < 0 ||
+    (candidate.riskScore as number) > 100 ||
+    typeof candidate.createdAt !== "string" ||
+    !Number.isFinite(Date.parse(candidate.createdAt)) ||
+    typeof candidate.updatedAt !== "string" ||
+    !Number.isFinite(Date.parse(candidate.updatedAt))
+  ) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(candidate.url);
+    return (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      parsed.username === "" &&
+      parsed.password === "" &&
+      parsed.href === candidate.url &&
+      parsed.hostname === candidate.hostname &&
+      isPublicReportableHost(candidate.hostname)
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function hashToken(token: string): string {
