@@ -139,7 +139,20 @@ export async function lookupIpReputation(
         data.isPublic !== true ||
         data.ipAddress !== address ||
         typeof data.abuseConfidenceScore !== "number" ||
-        typeof data.totalReports !== "number"
+        !Number.isInteger(data.abuseConfidenceScore) ||
+        data.abuseConfidenceScore < 0 ||
+        data.abuseConfidenceScore > 100 ||
+        typeof data.totalReports !== "number" ||
+        !Number.isSafeInteger(data.totalReports) ||
+        data.totalReports < 0 ||
+        (data.lastReportedAt !== undefined &&
+          data.lastReportedAt !== null &&
+          (typeof data.lastReportedAt !== "string" ||
+            !Number.isFinite(Date.parse(data.lastReportedAt)))) ||
+        (data.countryCode !== undefined &&
+          data.countryCode !== null &&
+          (typeof data.countryCode !== "string" ||
+            !/^[A-Z]{2}$/.test(data.countryCode)))
       ) {
         return {
           status: "unavailable",
