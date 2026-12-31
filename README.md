@@ -86,24 +86,26 @@ All API errors return JSON. Unknown `/api/*` routes return JSON `404`, malformed
 ## Project structure
 
 ```text
-index.html                 OpenApps-bound HTML metadata and NUVOR title
-public/favicon.svg         NUVOR shield favicon
+index.html                 OpenApps metadata and application entry
+public/                    Bundled static assets and favicon
 src/
-  pages/home.tsx           LinkGuard scanner screen
-  lib/api-client.ts        Reusable frontend API client and error mapping
-  lib/bounded.ts           OpenApps/Bounded SDK wrapper (preserve)
-  lib/url-analyzer.ts      Unused analyzer copy (kept pending P1 consolidation)
-  components/              App shell, auth button, shadcn/ui primitives
-  hooks/                   OpenApps auth and live-data hooks
+  pages/                   Dashboard, LinkGuard, MessageGuard, Domain Intel, Threat Monitor, Community, History, Settings
+  components/              Shared application UI and accessible primitives
+  hooks/                   Health, authentication and live-data hooks
+  lib/                     API client, local stores, formatting and domain helpers
 server/src/
-  index.ts                 Server bootstrap, graceful shutdown
-  app.ts                   Express app factory and routes/middleware
+  index.ts                 Server bootstrap and graceful shutdown
+  app.ts                   Express app factory, middleware and API routes
   config.ts                Zod environment validation
-  scan.ts                  URL validation and heuristics
+  scan.ts                  URL parsing and heuristic indicators
+  message.ts               Scam-message pattern analysis
+  domain.ts                DNS and domain intelligence
+  reports.ts               Community report validation and persistence
+  reputation.ts            Optional public-IP reputation integration
   explain.ts               Opt-in AI explanation provider adapter
-tests/                     Automated backend and API-client tests
+tests/                     Automated API, feature and regression tests
 policy.json                OpenApps data rules and boundaries
-openapps.json              OpenApps deployment/build config
+openapps.json              OpenApps deployment/build configuration
 ```
 
 ## Testing and verification
