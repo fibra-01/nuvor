@@ -14,7 +14,7 @@ The application includes a complete multi-page experience. Detection is evidence
 ## Quick start
 
 ```sh
-npm ci
+npm install
 cp .env.example .env
 # Edit .env for your local setup. Never commit .env or real API keys.
 npm run dev:all
@@ -27,7 +27,7 @@ npm run dev:all
 You can also run the services separately:
 
 ```sh
-npm run dev          # frontend only
+npm run dev:web      # frontend only
 npm run dev:server   # API only, with watch mode
 ```
 
@@ -43,6 +43,7 @@ Copy `.env.example` to `.env` and adjust values as needed. Only `VITE_*` variabl
 | `TRUST_PROXY` | `false` | Set to the number of trusted reverse-proxy hops (for example `1`) so rate limiting sees client IPs correctly. |
 | `AI_EXPLANATION_ENABLED` | `false` | Opt-in switch for paid AI explanations. Requires `NEBIUS_API_KEY`. |
 | `NEBIUS_API_KEY` | empty | Server-side key for the AI explanation provider. Never place it in a `VITE_*` variable. |
+| `ABUSEIPDB_API_KEY` | empty | Optional server-side key for public-IP reputation checks. NUVOR sends up to two resolved public IP addresses to AbuseIPDB, never the full submitted URL. The free individual plan has daily limits; check the provider's current terms. |
 | `NEBIUS_MODEL` | `deepseek-ai/DeepSeek-R1-0528` | Model name used when AI explanations are enabled. |
 | `NEBIUS_TIMEOUT_MS` | `30000` | Upstream AI request timeout in milliseconds. |
 | `AI_MAX_OUTPUT_TOKENS` | `400` | Maximum output tokens per AI explanation. |
@@ -159,7 +160,7 @@ See `DESIGN.md` for the design tokens and NUVOR identity decisions, and `OPENAPP
 
 - A low heuristic score does not prove a URL is safe.
 - NUVOR does not browse to or fetch submitted URLs.
-- DNS resolution is not a reputation verdict. WHOIS, TLS inspection, IP geolocation and external reputation feeds are not connected by default.
+- DNS resolution is not a reputation verdict. WHOIS, TLS inspection and IP geolocation are not connected by default. AbuseIPDB IP reputation is optional and requires a server-side key.
 - Message analysis is rule-based; full message text is not retained in browser history.
 - Personal scan history and preferences are browser-local.
 - Community public views expose limited metadata; ownership tokens are required for private report details.
