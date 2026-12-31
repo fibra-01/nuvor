@@ -138,6 +138,45 @@ test("AbuseIPDB lookup checks only public IPs and never exposes report comments"
   assert.ok(!JSON.stringify(outcome).includes("private report text"))
 })
 
+test("AbuseIPDB lookup excludes reserved IPv4 and IPv6 ranges", async () => {
+  let calls = 0;
+  const outcome = await lookupIpReputation(
+    [
+      "192.0.2.10",
+      "198.51.100.20",
+      "203.0.113.7",
+      "100.64.0.1",
+      "224.0.0.1",
+      "2001:db8::1",
+      "2001:1::1",
+      "2002::1",
+      "3fff::1",
+      "2606:4700:4700::1111",
+    ],
+    "server-only-test-key",
+    async (input) => {
+      calls += 1;
+      const url = new URL(String(input));
+      assert.equal(url.searchParams.get("ipAddress"), "2606:4700:4700::1111");
+      return new Response(JSON.stringify({
+        data: {
+          ipAddress: "2606:4700:4700::1111",
+          isPublic: true,
+          abuseConfidenceScore: 0,
+          totalReports: 0,
+        },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    },
+  );
+  assert.equal(calls, 1);
+  assert.equal(outcome.status, "checked");
+  if (outcome.status === "checked") {
+    assert.deepEqual(outcome.records.map((record) => record.address), [
+      "2606:4700:4700::1111",
+    ]);
+  }
+});
+
 test("AbuseIPDB lookup stays disabled without a key", async () => {
   let called = false
   const outcome = await lookupIpReputation(["8.8.8.8"], undefined, async () => {
