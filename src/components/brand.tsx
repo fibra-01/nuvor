@@ -37,9 +37,9 @@ export function BrandMark({ className, pulse = false }: BrandMarkProps) {
             y2="44"
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor="#16D9E8" />
-            <stop offset="0.55" stopColor="#397BFF" />
-            <stop offset="1" stopColor="#8B7CFF" />
+            <stop stopColor="#A78BFA" />
+            <stop offset="0.55" stopColor="#67A8FF" />
+            <stop offset="1" stopColor="#FF8FAD" />
           </linearGradient>
           <linearGradient
             id={glowId}
@@ -49,8 +49,8 @@ export function BrandMark({ className, pulse = false }: BrandMarkProps) {
             y2="46"
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor="#16D9E8" stopOpacity="0.28" />
-            <stop offset="1" stopColor="#07111F" stopOpacity="0" />
+            <stop stopColor="#A78BFA" stopOpacity="0.28" />
+            <stop offset="1" stopColor="#0C1020" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -75,7 +75,7 @@ export function BrandMark({ className, pulse = false }: BrandMarkProps) {
         {/* Scan tick on the shoulder */}
         <path
           d="M31.4 8.6h4.2v4.2"
-          stroke="#16D9E8"
+          stroke="#A78BFA"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
