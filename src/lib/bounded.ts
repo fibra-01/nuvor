@@ -43,7 +43,7 @@ export function lastSignInFailure(): Error | null {
 /** Open Bounded's hosted sign-in widget. */
 export async function signIn(): Promise<User> {
   signInFailure = null
-  return (await boot()).openBoundedWidget({ methods: ["email", "google"] })
+  return (await boot()).openBoundedWidget({ methods: ["google"] })
 }
 
 /** One-tap guest account. The policy must carry "auth": { "anonymous": true }. */
