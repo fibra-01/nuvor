@@ -53,6 +53,7 @@ function makeConfig(
     trustProxy: overrides.trustProxy ?? false,
     dataDir: overrides.dataDir ?? path.join(os.tmpdir(), "nuvor-test-data"),
     moderationKey: overrides.moderationKey,
+    threatIntel: {},
     ai: {
       enabled: false,
       model: "test-model",
