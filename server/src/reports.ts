@@ -399,7 +399,7 @@ export function createReportService(
     description?: string;
   }): SubmitReportOutcome {
     const outcome = analyzeScanInput(input.url);
-    if (!outcome.ok) {
+    if (outcome.ok === false) {
       return { ok: false, status: 400, error: outcome.error };
     }
 
