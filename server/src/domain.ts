@@ -324,7 +324,7 @@ export async function lookupDomain(
     }
   }
 
-  const reputation = breakdown.isIpAddress
+  const reputation: UrlhausLookup = breakdown.isIpAddress
     ? { status: "unavailable" as const, reason: "URLhaus host lookup is not run for IP literals." }
     : await lookupUrlhausHost(hostname, threatIntel.urlhausAuthKey);
 
