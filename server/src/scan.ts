@@ -461,7 +461,7 @@ export function parseWebUrl(
 export function analyzeScanInput(input: string): ScanOutcome {
   const parsed = parseWebUrl(input);
 
-  if (!parsed.ok) {
+  if (parsed.ok === false) {
     return { ok: false, error: parsed.error };
   }
 
