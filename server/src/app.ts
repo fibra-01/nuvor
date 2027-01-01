@@ -214,7 +214,7 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
 
     const outcome = analyzeScanInput(validation.data.url);
 
-    if (!outcome.ok) {
+    if (outcome.ok === false) {
       res.status(400).json({ error: outcome.error });
       return;
     }
@@ -253,7 +253,7 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
 
     const outcome = await resolveDomain(parsed.data.input);
 
-    if (!outcome.ok) {
+    if (outcome.ok === false) {
       res.status(400).json({ error: outcome.error });
       return;
     }
@@ -295,7 +295,7 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
 
     const outcome = reportService.submit(parsed.data);
 
-    if (!outcome.ok) {
+    if (outcome.ok === false) {
       res.status(outcome.status).json({ error: outcome.error });
       return;
     }
@@ -351,7 +351,7 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
       providedKey,
     );
 
-    if (!outcome.ok) {
+    if (outcome.ok === false) {
       res.status(outcome.status).json({ error: outcome.error });
       return;
     }
@@ -369,7 +369,7 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
 
     const outcome = await requestExplanation(config.ai, parsed.data);
 
-    if (!outcome.ok) {
+    if (outcome.ok === false) {
       res.status(outcome.status).json({ error: outcome.error });
       return;
     }
