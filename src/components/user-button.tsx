@@ -16,13 +16,17 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useUser } from "@/hooks/use-user"
 import { signIn, signOut } from "@/lib/bounded"
 
+function authErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message.slice(0, 180)
+  return "Sign-in could not be completed. Please try again."
+}
+
 /** "Sign in" when signed out; an avatar menu with the account and "Sign out" when signed in. */
 export function UserButton() {
   const { user, loading, signInError } = useUser()
 
-  // A sign-in that returned to this page and failed lands here, not in a rejected signIn().
   useEffect(() => {
-    if (signInError) toast.error("Sign-in did not finish. Try again.")
+    if (signInError) toast.error(authErrorMessage(signInError))
   }, [signInError])
 
   if (loading) return <Skeleton className="size-9 rounded-full" />
@@ -31,7 +35,7 @@ export function UserButton() {
     const start = () =>
       signIn().catch((error: unknown) => {
         if (error instanceof Error && error.message === "cancelled") return
-        toast.error("Sign-in did not finish. Try again.")
+        toast.error(authErrorMessage(error))
       })
     return <Button onClick={start}>Sign in</Button>
   }
@@ -49,7 +53,7 @@ export function UserButton() {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{label}</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void signOut().catch(() => toast.error("Sign-out did not finish. Try again."))}>
+        <DropdownMenuItem onSelect={() => void signOut().catch((error: unknown) => toast.error(authErrorMessage(error)))}>
           <LogOutIcon />
           Sign out
         </DropdownMenuItem>
