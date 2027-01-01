@@ -255,7 +255,7 @@ export async function lookupDomain(
   }
 
   const parsed = parseWebUrl(trimmed);
-  if (!parsed.ok) {
+  if (parsed.ok === false) {
     return { ok: false, error: parsed.error.replace("URLs", "Inputs") };
   }
 
