@@ -89,6 +89,7 @@ const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     FRONTEND_ORIGIN: originsEnv,
     TRUST_PROXY: trustProxyEnv,
+    URLHAUS_AUTH_KEY: apiKeyEnv,
 
     AI_EXPLANATION_ENABLED: booleanEnv(false),
     NEBIUS_API_KEY: apiKeyEnv,
@@ -133,6 +134,7 @@ export type AppConfig = {
   trustProxy: false | number;
   dataDir: string;
   moderationKey?: string;
+  threatIntel: { urlhausAuthKey?: string };
   ai: {
     enabled: boolean;
     apiKey?: string;
@@ -182,6 +184,7 @@ export function parseConfig(
     trustProxy: data.TRUST_PROXY,
     dataDir: path.resolve(process.cwd(), data.DATA_DIR),
     moderationKey: data.MODERATION_KEY,
+    threatIntel: { urlhausAuthKey: data.URLHAUS_AUTH_KEY },
     ai: {
       enabled: data.AI_EXPLANATION_ENABLED,
       apiKey: data.NEBIUS_API_KEY,
