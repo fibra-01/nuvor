@@ -1,28 +1,28 @@
 ---
 version: alpha
 name: NUVOR
-description: NUVOR's calm, warm-neutral design system for an evidence-based cybersecurity platform.
+description: NUVOR's vivid indigo-lilac design system for an evidence-based cybersecurity platform.
 colors:
-  primary: "oklch(0.24 0.01 85)"
-  on-primary: "oklch(0.985 0.004 85)"
-  background: "oklch(0.985 0.004 85)"
-  on-background: "oklch(0.21 0.008 85)"
-  surface: "oklch(1 0 0)"
-  on-surface: "oklch(0.21 0.008 85)"
-  muted: "oklch(0.955 0.006 85)"
-  on-muted: "oklch(0.5 0.012 85)"
-  accent: "oklch(0.945 0.008 85)"
-  border: "oklch(0.91 0.006 85)"
-  input: "oklch(0.88 0.007 85)"
-  ring: "oklch(0.62 0.012 85)"
-  error: "oklch(0.56 0.2 27)"
-  success: "oklch(0.52 0.13 155)"
-  warning: "oklch(0.72 0.15 70)"
-  chart-1: "oklch(0.62 0.16 40)"
-  chart-2: "oklch(0.6 0.1 185)"
-  chart-3: "oklch(0.48 0.09 255)"
-  chart-4: "oklch(0.78 0.13 85)"
-  chart-5: "oklch(0.55 0.12 320)"
+  primary: "oklch(0.69 0.19 292)"
+  on-primary: "oklch(0.16 0.04 292)"
+  background: "oklch(0.16 0.035 278)"
+  on-background: "oklch(0.97 0.012 285)"
+  surface: "oklch(0.21 0.04 278)"
+  on-surface: "oklch(0.97 0.012 285)"
+  muted: "oklch(0.24 0.035 278)"
+  on-muted: "oklch(0.73 0.035 285)"
+  accent: "oklch(0.3 0.055 285)"
+  border: "oklch(0.4 0.04 285 / 0.4)"
+  input: "oklch(0.4 0.04 285 / 0.55)"
+  ring: "oklch(0.69 0.19 292)"
+  error: "oklch(0.68 0.2 15)"
+  success: "oklch(0.78 0.14 165)"
+  warning: "oklch(0.82 0.14 75)"
+  chart-1: "oklch(0.69 0.19 292)"
+  chart-2: "oklch(0.72 0.13 250)"
+  chart-3: "oklch(0.78 0.14 165)"
+  chart-4: "oklch(0.82 0.14 75)"
+  chart-5: "oklch(0.68 0.2 15)"
 typography:
   display:
     fontFamily: system-ui
@@ -186,39 +186,18 @@ The NUVOR base look is deliberately quiet so that evidence and warnings stay leg
 
 ## Overview
 
-Calm, warm and precise: a well-made tool that respects the person using it.
-NUVOR's feeling is **precise, calm, trustworthy**: it reports warning signs honestly, avoids pretending to have reputation data it does not have, and keeps explanations short and actionable.
-The interface is mostly warm off-white paper and near-black ink, with one voice color for the actions that matter.
-Hierarchy comes from type size, weight and space rather than from boxes, colors and shadows.
-Screens open straight into the thing the app does; the interface explains itself through clear labels and good empty states, not through a marketing page in front of it.
-It works first on a 375px phone held in one hand, then scales up to a comfortable reading column on a laptop.
-Light and dark themes both follow the visitor's system setting automatically, so every screen must read well in both.
+NUVOR uses a confident, modern security-console visual language: deep indigo surfaces, vivid lilac actions, clear blue information accents, and restrained mint, amber and coral status colors. The interface should feel focused and capable rather than noisy. Color supports hierarchy; it never substitutes for clear labels, evidence or status text.
+
+Dark mode is the default. Light mode uses soft lilac-tinted surfaces and a high-contrast violet primary. Both themes must keep readable text, clear focus states and consistent status meaning.
 
 ## Colors
 
-The palette is a warm neutral ramp plus one voice color and three status colors.
-
-- **Background (oklch 0.985 0.004 85, warm paper #fbfaf7):** The page itself.
-  Softer than pure white and easier on the eyes over long sessions.
-- **Surface (white):** Cards, popovers, sheets and toasts sit one step brighter than the page, which is enough lift without shadows.
-- **On-background (near-black ink #1a1814):** All primary text.
-  Never pure black.
-- **On-muted (#66635c):** Secondary text: metadata, timestamps, descriptions, placeholders.
-  It passes 4.5:1 on both background and muted.
-- **Muted and accent (#f2f0ec, #efece7):** Quiet fills for secondary buttons, hovered rows, selected tabs and skeletons.
-- **Primary (ink #211f1a by default):** The voice color.
-  It fills the one primary action per screen, marks the current selection and draws focus rings.
-  NUVOR keeps the warm ink primary; see "NUVOR identity".
-- **Error (#d02c2a), success (#007e46):** Status text and icons; both pass 4.5:1 on the background.
-  Use error only for failures and destructive actions.
-- **Warning (#df911a):** A fill and icon color only.
-  It is too light for text on paper, so pair it with ink text.
-- **Border and input (#e3e1dd, #d9d7d2):** Hairlines between regions and the edges of form fields.
-- **Chart 1 to 5:** Terracotta, teal, slate blue, ochre and plum, tuned to sit together in one chart.
-  Use them in order for categories; never use them for interface chrome.
-
-Dark theme keeps the same roles with warm charcoal surfaces (#110f0c page) and a light ink primary; the values are in `src/index.css`.
-Components use role tokens only (`bg-card`, `text-muted-foreground`, `border-border`, `text-destructive`), never raw hex values or Tailwind palette colors such as `bg-blue-500`, because raw colors break dark mode and re-theming.
+- **Primary:** lilac-violet for primary actions, active navigation and focus.
+- **Background:** deep indigo-black in dark mode; pale lilac-white in light mode.
+- **Surface:** raised indigo panels in dark mode; white panels in light mode.
+- **Information:** clear blue for neutral informational states and chart series.
+- **Success:** mint/emerald; **warning:** warm amber; **high risk:** coral.
+- Keep decorative gradients limited to the NUVOR mark and small brand accents. Avoid gradients behind dense content.
 
 ## Typography
 
@@ -325,13 +304,12 @@ Compose them; restyle through tokens or a `className` on the instance rather tha
 
 ## NUVOR identity
 
-The NUVOR foundation keeps the structure, scale and rules above and records these decisions:
+1. **Feeling:** confident, precise, modern and trustworthy.
+2. **Primary hue:** indigo-lilac is the action and focus color in both themes.
+3. **Status colors:** mint, amber and coral communicate risk and state; always pair them with words or icons.
+4. **Neutrals:** deep indigo for dark mode and pale lilac for light mode.
+5. **Shape:** rounded panels and controls with consistent spacing; avoid unnecessary nested cards.
+6. **Type:** bundled system sans stack only; no external font loading.
+7. **Branding:** keep the NUVOR shield, title, favicon, `bounded-app-id` and OpenApps runtime markers intact.
 
-1. **Feeling:** precise, calm, trustworthy.
-2. **Voice hue:** the warm ink `--primary`, `--primary-foreground` and `--ring` remain the action and focus color in both themes. Emerald/green status accents are status communication only, not a replacement primary.
-3. **Neutrals:** the warm neutral ramp stays as defined in `src/index.css` and the YAML tokens above.
-4. **Shape:** `--radius: 0.75rem` — friendly but precise.
-5. **Type:** system sans stack only; no external font loading because hosted apps may enforce strict content security policies.
-6. **Branding:** NUVOR title, description and shield favicon live in `index.html` and `public/favicon.svg`. Keep `bounded-app-id` and the OpenApps runtime markers intact.
-
-Follow-up UI work should replace remaining raw Tailwind palette colors in existing screens with the role tokens above (for example `text-success`, `text-destructive`, `text-warning`) so dark mode and future re-theming stay consistent.
+Keep `DESIGN.md` and the CSS variables in `src/index.css` synchronized whenever the palette changes.
