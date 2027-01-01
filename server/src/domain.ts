@@ -72,8 +72,12 @@ export type DomainLookupResult = {
     note: string;
   };
   reputation: {
-    status: "unavailable";
+    status: "listed" | "not_listed" | "unavailable";
+    provider: "URLhaus" | null;
     reason: string;
+    urlCount?: number;
+    reference?: string;
+    blacklists?: Record<string, string>;
   };
   providers: DomainProviderStatus[];
   lookupMs: number;
@@ -88,7 +92,49 @@ const MAX_RECORDS = 12;
 const DNS_TIMEOUT_MS = 4000;
 
 const NOT_CONNECTED_REPUTATION =
-  "No external threat-intelligence or reputation provider is connected. NUVOR will not estimate reputation.";
+  "No external threat-intelligence provider is configured. NUVOR will not estimate reputation.";
+
+type UrlhausLookup = {
+  status: "listed" | "not_listed" | "unavailable";
+  reason: string;
+  urlCount?: number;
+  reference?: string;
+  blacklists?: Record<string, string>;
+};
+
+async function lookupUrlhausHost(host: string, authKey?: string): Promise<UrlhausLookup> {
+  if (!authKey) return { status: "unavailable", reason: NOT_CONNECTED_REPUTATION };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch("https://urlhaus-api.abuse.ch/v1/host/", {
+      method: "POST",
+      headers: { "Auth-Key": authKey, "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      body: new URLSearchParams({ host }),
+      signal: controller.signal,
+    });
+    if (!response.ok) return { status: "unavailable", reason: "URLhaus returned HTTP " + response.status + "." };
+    const data: unknown = await response.json();
+    if (!data || typeof data !== "object") return { status: "unavailable", reason: "URLhaus returned an unreadable response." };
+    const result = data as { query_status?: unknown; url_count?: unknown; urlhaus_reference?: unknown; blacklists?: unknown };
+    if (result.query_status === "no_results") return { status: "not_listed", reason: "URLhaus has no malware-distribution records for this host." };
+    if (result.query_status !== "ok") return { status: "unavailable", reason: "URLhaus could not complete this host lookup." };
+    const blacklists = result.blacklists && typeof result.blacklists === "object"
+      ? Object.fromEntries(Object.entries(result.blacklists).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
+      : undefined;
+    return {
+      status: "listed",
+      reason: "URLhaus has records associated with this host. This is malware-distribution intelligence, not a general phishing verdict.",
+      urlCount: typeof result.url_count === "string" || typeof result.url_count === "number" ? Number(result.url_count) : undefined,
+      reference: typeof result.urlhaus_reference === "string" ? result.urlhaus_reference : undefined,
+      blacklists,
+    };
+  } catch {
+    return { status: "unavailable", reason: "URLhaus could not be reached or timed out." };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -187,6 +233,7 @@ const NOT_APPLICABLE: DnsSection = {
 export async function lookupDomain(
   input: string,
   resolver: DnsResolverLike = createSystemResolver(),
+  threatIntel: { urlhausAuthKey?: string } = {},
 ): Promise<DomainLookupOutcome> {
   const startedAt = Date.now();
   const trimmed = input.trim();
@@ -277,6 +324,10 @@ export async function lookupDomain(
     }
   }
 
+  const reputation = breakdown.isIpAddress
+    ? { status: "unavailable" as const, reason: "URLhaus host lookup is not run for IP literals." }
+    : await lookupUrlhausHost(hostname, threatIntel.urlhausAuthKey);
+
   const ipAddresses: DomainLookupResult["ip"]["addresses"] = [];
   for (const address of records.a.records) {
     ipAddresses.push({ address, family: "IPv4", source: "dns" });
@@ -313,8 +364,8 @@ export async function lookupDomain(
     {
       id: "threat_reputation",
       name: "Threat reputation feed",
-      status: "not_connected",
-      detail: "No external blocklist or reputation provider is configured.",
+      status: threatIntel.urlhausAuthKey ? (reputation.status === "unavailable" ? "unavailable" : "connected") : "not_connected",
+      detail: threatIntel.urlhausAuthKey ? reputation.reason : NOT_CONNECTED_REPUTATION,
     },
     {
       id: "registration_data",
@@ -364,8 +415,12 @@ export async function lookupDomain(
             : "No IP addresses were returned by DNS.",
       },
       reputation: {
-        status: "unavailable",
-        reason: NOT_CONNECTED_REPUTATION,
+        status: reputation.status,
+        provider: threatIntel.urlhausAuthKey ? "URLhaus" : null,
+        reason: reputation.reason,
+        ...(reputation.urlCount !== undefined ? { urlCount: reputation.urlCount } : {}),
+        ...(reputation.reference ? { reference: reputation.reference } : {}),
+        ...(reputation.blacklists ? { blacklists: reputation.blacklists } : {}),
       },
       providers,
       lookupMs: Date.now() - startedAt,
