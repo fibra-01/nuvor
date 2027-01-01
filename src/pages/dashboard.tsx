@@ -105,6 +105,138 @@ function StatCard({
   )
 }
 
+
+function SecurityVisualPanel({
+  total,
+  low,
+  suspicious,
+  high,
+  activity,
+}: {
+  total: number
+  low: number
+  suspicious: number
+  high: number
+  activity: { key: string; total: number }[]
+}) {
+  const peak = Math.max(1, ...activity.map((day) => day.total))
+  const points = activity
+    .map((day, index) => {
+      const x = activity.length > 1 ? 10 + (index / (activity.length - 1)) * 280 : 150
+      const y = 88 - (day.total / peak) * 68
+      return `${x},${y}`
+    })
+    .join(" ")
+  const lowPct = total ? (low / total) * 100 : 0
+  const suspiciousPct = total ? (suspicious / total) * 100 : 0
+  const highPct = total ? (high / total) * 100 : 0
+
+  return (
+    <Panel className="relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_10%_0%,var(--glow-cyan),transparent_52%),radial-gradient(ellipse_at_95%_100%,var(--glow-violet),transparent_45%)]" />
+      <div className="relative grid gap-5 p-5 md:grid-cols-[minmax(230px,0.85fr)_1.15fr] md:items-center sm:p-6">
+        <div className="flex items-center gap-5">
+          <div className="relative grid size-36 shrink-0 place-items-center sm:size-40">
+            <div className="absolute inset-0 rounded-full border border-primary/20" />
+            <div className="absolute inset-[10px] rounded-full border border-dashed border-info/30" />
+            <div className="absolute inset-[25px] rounded-full border border-primary/20" />
+            <div className="absolute inset-[42px] rounded-full border border-risk-low/25 bg-risk-low/[0.04]" />
+            <div className="radar-sweep absolute inset-0 rounded-full" aria-hidden="true" />
+            <svg viewBox="0 0 160 160" className="absolute inset-0 size-full" role="img" aria-label="Decorative radar visualization of local scan activity">
+              <path d="M80 5V155M5 80H155M27 27L133 133M133 27L27 133" stroke="currentColor" strokeOpacity=".08" strokeWidth="1" />
+              <circle cx="80" cy="80" r="3" fill="var(--primary)" />
+              {total > 0 ? (
+                <>
+                  <circle cx="112" cy="48" r="3.5" fill="var(--risk-high)" className="pulse-soft" />
+                  <circle cx="49" cy="67" r="3" fill="var(--risk-suspicious)" className="pulse-soft" />
+                  <circle cx="93" cy="112" r="2.8" fill="var(--risk-low)" />
+                </>
+              ) : null}
+            </svg>
+            <div className="relative z-10 flex flex-col items-center">
+              <ShieldCheck className="size-7 text-primary sm:size-8" />
+              <span className="tnum mt-1 text-2xl font-semibold tracking-tight">{formatNumber(total)}</span>
+              <span className="font-mono text-[9px] tracking-[.16em] text-muted-foreground uppercase">scans</span>
+            </div>
+          </div>
+          <div className="min-w-0">
+            <p className="micro-label">NUVOR · signal overview</p>
+            <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">Your security activity</h2>
+            <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground">
+              {total > 0 ? "A visual summary of the scans saved in this browser." : "Your visual security picture appears here after your first scan."}
+            </p>
+            <span className="mt-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] font-medium text-primary">
+              <span className="size-1.5 rounded-full bg-primary" />
+              Local scan intelligence
+            </span>
+          </div>
+        </div>
+
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <div className="inset-surface p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="micro-label">Risk profile</span>
+              <span className="font-mono text-[10px] text-muted-foreground">{formatNumber(total)} total</span>
+            </div>
+            <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-muted/80" role="img" aria-label={`Risk profile: ${low} low, ${suspicious} suspicious, ${high} high`}>
+              <span className="h-full bg-risk-low transition-all duration-700" style={{ width: `${lowPct}%` }} />
+              <span className="h-full bg-risk-suspicious transition-all duration-700" style={{ width: `${suspiciousPct}%` }} />
+              <span className="h-full bg-risk-high transition-all duration-700" style={{ width: `${highPct}%` }} />
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {[
+                { label: "Low", value: low, color: "bg-risk-low" },
+                { label: "Watch", value: suspicious, color: "bg-risk-suspicious" },
+                { label: "High", value: high, color: "bg-risk-high" },
+              ].map((item) => (
+                <div key={item.label}>
+                  <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                    <span className={`size-1.5 rounded-full ${item.color}`} />
+                    {item.label}
+                  </span>
+                  <p className="tnum mt-1 text-lg font-semibold">{formatNumber(item.value)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="inset-surface min-w-0 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="micro-label">Activity waveform</span>
+              <span className="font-mono text-[10px] text-muted-foreground">14 days</span>
+            </div>
+            <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="mt-3 h-[76px] w-full overflow-visible" role="img" aria-label="Daily scan activity waveform for the last 14 days">
+              <defs>
+                <linearGradient id="nuvor-wave-fill" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stopColor="var(--primary)" stopOpacity=".32" />
+                  <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {[25, 55, 85].map((y) => <line key={y} x1="0" x2="300" y1={y} y2={y} stroke="currentColor" strokeOpacity=".1" strokeDasharray="3 5" />)}
+              {total > 0 ? (
+                <>
+                  <polygon points={`10,96 ${points} 290,96`} fill="url(#nuvor-wave-fill)" />
+                  <polyline points={points} fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                  {activity.map((day, index) => {
+                    const x = activity.length > 1 ? 10 + (index / (activity.length - 1)) * 280 : 150
+                    const y = 88 - (day.total / peak) * 68
+                    return day.total > 0 ? <circle key={day.key} cx={x} cy={y} r="2.8" fill="var(--info)" stroke="var(--card)" strokeWidth="1.5" /> : null
+                  })}
+                </>
+              ) : (
+                <line x1="10" x2="290" y1="88" y2="88" stroke="var(--chart-track)" strokeWidth="2" strokeDasharray="4 5" />
+              )}
+            </svg>
+            <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground">
+              <span>14 days ago</span><span>Today</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
 function entryLink(entry: HistoryEntry): string {
   return entry.kind === "url"
     ? `/linkguard?scan=${encodeURIComponent(entry.id)}`
@@ -339,6 +471,14 @@ export function DashboardPage() {
             </Button>
           </>
         }
+      />
+
+      <SecurityVisualPanel
+        total={stats.total}
+        low={counts.low}
+        suspicious={counts.suspicious}
+        high={counts.high}
+        activity={activity}
       />
 
       <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
