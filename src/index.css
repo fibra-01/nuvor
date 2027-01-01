@@ -5,7 +5,7 @@
  * NUVOR design tokens. DESIGN.md documents the system; keep the two in step.
  * Components read these through Tailwind role classes (bg-card, text-muted-foreground,
  * border-border, text-success ...). Change the look here, not with raw colors in components.
- * Midnight is the default theme; html[data-theme="light"] switches to Daylight.
+ * Deep indigo is the default theme; html[data-theme="light"] switches to a soft lilac surface.
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -14,14 +14,13 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --radius: 0.875rem;
-
   --background: #0c1020;
   --foreground: #f7f5ff;
   --card: #171b33;
   --card-foreground: #f7f5ff;
-  --popover: #252747;
+  --popover: #202541;
   --popover-foreground: #f7f5ff;
-  --primary: #16d9e8;
+  --primary: #a78bfa;
   --primary-foreground: #160d2b;
   --secondary: #252747;
   --secondary-foreground: #f3edff;
@@ -37,43 +36,36 @@ html[data-theme="dark"] {
   --info: #67a8ff;
   --border: rgba(180, 169, 230, 0.16);
   --input: rgba(180, 169, 230, 0.22);
-  --ring: #16d9e8;
-
-  --sidebar: #081522;
+  --ring: #a78bfa;
+  --sidebar: #090d1b;
   --sidebar-foreground: #f3edff;
-  --sidebar-accent: rgba(167, 139, 250, 0.12);
-  --sidebar-border: rgba(180, 169, 230, 0.1);
-
+  --sidebar-accent: rgba(167, 139, 250, 0.14);
+  --sidebar-border: rgba(180, 169, 230, 0.12);
   --risk-low: #4adeb2;
   --risk-suspicious: #ffbf69;
   --risk-high: #ff6b86;
-
-  --chart-1: #16d9e8;
+  --chart-1: #a78bfa;
   --chart-2: #67a8ff;
-  --chart-3: #c4a1ff;
+  --chart-3: #4adeb2;
   --chart-4: #ffbf69;
   --chart-5: #ff6b86;
   --chart-grid: rgba(180, 169, 230, 0.1);
   --chart-track: rgba(180, 169, 230, 0.1);
-
-  --glow-cyan: rgba(167, 139, 250, 0.17);
-  --glow-blue: rgba(103, 168, 255, 0.14);
-  --glow-violet: rgba(255, 143, 173, 0.10);
+  --glow-cyan: rgba(167, 139, 250, 0.14);
+  --glow-blue: rgba(103, 168, 255, 0.11);
+  --glow-violet: rgba(255, 143, 173, 0.08);
   --grid-line: rgba(180, 169, 230, 0.055);
-
-  --panel-sheen: rgba(255, 255, 255, 0.045);
-  --panel-edge: rgba(255, 255, 255, 0.06);
-  --panel-shadow: rgba(0, 0, 0, 0.65);
+  --panel-sheen: rgba(255, 255, 255, 0.035);
+  --panel-edge: rgba(255, 255, 255, 0.055);
+  --panel-shadow: rgba(0, 0, 0, 0.58);
   --elevated-shadow: rgba(4, 5, 18, 0.68);
   --overlay: rgba(8, 6, 22, 0.74);
-
-  --brand-gradient: linear-gradient(135deg, #16d9e8 0%, #67a8ff 58%, #c4a1ff 100%);
+  --brand-gradient: linear-gradient(120deg, #a78bfa 0%, #67a8ff 54%, #ff8fad 100%);
   --brand-gradient-soft: linear-gradient(120deg, rgba(167, 139, 250, 0.18), rgba(103, 168, 255, 0.12) 55%, rgba(255, 143, 173, 0.13));
 }
 
 html[data-theme="light"] {
   color-scheme: light;
-
   --background: #f6f4ff;
   --foreground: #211b35;
   --card: #ffffff;
@@ -97,38 +89,32 @@ html[data-theme="light"] {
   --border: rgba(63, 43, 110, 0.12);
   --input: rgba(63, 43, 110, 0.18);
   --ring: #7047eb;
-
   --sidebar: #ffffff;
   --sidebar-foreground: #211b35;
   --sidebar-accent: rgba(112, 71, 235, 0.1);
   --sidebar-border: rgba(63, 43, 110, 0.08);
-
   --risk-low: #087f67;
   --risk-suspicious: #9a5700;
   --risk-high: #d94667;
-
-  --chart-1: #0b8fae;
-  --chart-2: #67a8ff;
-  --chart-3: #6f5ff0;
-  --chart-4: #c9820f;
-  --chart-5: #e03e60;
+  --chart-1: #7047eb;
+  --chart-2: #3767d9;
+  --chart-3: #087f67;
+  --chart-4: #b56b12;
+  --chart-5: #d94667;
   --chart-grid: rgba(63, 43, 110, 0.12);
   --chart-track: rgba(63, 43, 110, 0.08);
-
-  --glow-cyan: rgba(112, 71, 235, 0.1);
-  --glow-blue: rgba(55, 103, 217, 0.09);
-  --glow-violet: rgba(217, 70, 103, 0.06);
+  --glow-cyan: rgba(112, 71, 235, 0.09);
+  --glow-blue: rgba(55, 103, 217, 0.07);
+  --glow-violet: rgba(217, 70, 103, 0.05);
   --grid-line: rgba(63, 43, 110, 0.05);
-
   --panel-sheen: rgba(255, 255, 255, 0);
   --panel-edge: rgba(255, 255, 255, 0.9);
-  --panel-shadow: rgba(15, 40, 80, 0.13);
-  --elevated-shadow: rgba(15, 40, 80, 0.18);
+  --panel-shadow: rgba(15, 24, 55, 0.1);
+  --elevated-shadow: rgba(15, 24, 55, 0.16);
   --overlay: rgba(24, 17, 48, 0.42);
   --brand-gradient: linear-gradient(120deg, #7047eb 0%, #3767d9 54%, #d94667 100%);
   --brand-gradient-soft: linear-gradient(120deg, rgba(112, 71, 235, 0.13), rgba(55, 103, 217, 0.08) 55%, rgba(217, 70, 103, 0.08));
 }
-
 @theme inline {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-heading: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
