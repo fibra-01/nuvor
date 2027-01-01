@@ -150,7 +150,9 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
     config.rateLimit.explainMax,
   );
 
-  const resolveDomain = options.resolveDomain ?? ((input: string) => lookupDomain(input));
+  const resolveDomain = options.resolveDomain ?? ((input: string) =>
+    lookupDomain(input, undefined, { urlhausAuthKey: config.threatIntel.urlhausAuthKey }),
+  );
   const reportService =
     options.reportService ??
     createReportService(new ReportStore(config.dataDir), {
@@ -178,7 +180,11 @@ export function createApp(config: AppConfig, options: CreateAppOptions = {}) {
           provider: "Nebius Token Factory",
           model: aiReady ? config.ai.model : null,
         },
-        threatIntelligence: { connected: false, provider: null },
+        threatIntelligence: {
+          connected: Boolean(config.threatIntel.urlhausAuthKey),
+          provider: config.threatIntel.urlhausAuthKey ? "URLhaus" : null,
+          status: config.threatIntel.urlhausAuthKey ? "configured" : "not_configured",
+        },
       },
       rateLimits: {
         windowMs: config.rateLimit.windowMs,
