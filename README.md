@@ -1,8 +1,15 @@
 # NUVOR
 
-NUVOR is an evidence-based cybersecurity platform. Its current working capability is **LinkGuard**, a URL warning-sign scanner built with React, Vite, TypeScript and an Express API.
+NUVOR is an evidence-based cybersecurity analysis console built with React, Vite, TypeScript and an Express API. It brings together several defensive analysis tools:
 
-LinkGuard performs local heuristic checks on a URL and returns clear indicators plus an honest assessment that reputation has not been verified. It does not fetch the submitted URL. The codebase also includes an opt-in AI explanation endpoint (disabled by default) and preserves the existing OpenApps authentication/data integration.
+- **LinkGuard** — local heuristic checks for suspicious URL structure and warning signs.
+- **MessageGuard** — pattern-based analysis of suspicious messages, including urgency, impersonation, secrecy and credential requests.
+- **Domain Intel** — DNS record lookup and URL/domain structure inspection.
+- **Community Reports** — submit and review reports through the Express API.
+- **Scan History and Dashboard** — browser-local scan history, risk breakdowns and activity summaries.
+- **AI explanations** — optional Nebius-powered explanations, disabled unless explicitly configured.
+
+The app is intentionally evidence-first. A heuristic result is not a confirmed malicious/benign verdict, DNS is not reputation data, and the current project does not have an external threat-intelligence feed connected. Dashboard counts are local to the current browser; they are not global platform statistics.
 
 ## Requirements
 
@@ -117,8 +124,10 @@ Tests cover environment validation, URL validation and scan output, JSON API err
 
 - Preserve `openapps.json`, `policy.json` required blocks (including `oapp`, `boundaries`, `auth`, `constants`, `build`), and the `bounded-app-id` meta tag in `index.html`.
 - `openapps.json` expects the frontend build output in `dist/`; `npm run build` still produces it, and additionally compiles the API to `dist-server/` (gitignored).
-- For a same-origin deployment, route `/api` to the Express service and serve `dist/` for static routes (SPA fallback to `index.html`).
+- For a same-origin deployment, route `/api` to the Express service and serve `dist/` for static routes (SPA fallback to `index.html`). The current Vercel project is configured as a Vite frontend deployment; it does not automatically host this Express API. Until a separate API host or serverless API adapter is configured, API-backed pages can report the API as unavailable.
 - For a separate API host, set `VITE_API_BASE_URL` at frontend build time and set `FRONTEND_ORIGIN` to the frontend origin(s) on the API host.
+- The JSON report store is suitable for a persistent Node server, not ephemeral serverless filesystems. Move report persistence to a managed database before hosting the API on serverless functions.
+- Do not populate dashboard totals with synthetic or guessed figures. If a demonstration mode is added, label every sample record and chart as demo data.
 - Set `TRUST_PROXY` to the correct hop count when behind a reverse proxy so rate limiting is accurate.
 - Do not expose `NEBIUS_API_KEY` or any non-`VITE_` variable to the browser. Do not deploy to a hosting provider without approval.
 
